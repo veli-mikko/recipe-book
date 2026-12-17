@@ -25,12 +25,18 @@ export default function ShoppingListDialog({ heading, ingredients, onClose }) {
 
   const chosen = items.filter((i) => picked.has(i.id));
   const text = shoppingListText(heading, chosen);
-  const toggle = (id) =>
+  const setAll = (ids) => {
+    setStatus('');
+    setPicked(new Set(ids));
+  };
+  const toggle = (id) => {
+    setStatus('');
     setPicked((s) => {
       const n = new Set(s);
       n.has(id) ? n.delete(id) : n.add(id);
       return n;
     });
+  };
 
   async function share() {
     setBusy(true);
@@ -49,10 +55,10 @@ export default function ShoppingListDialog({ heading, ingredients, onClose }) {
         </div>
         <p className="hint">{t('shoppingHint')}</p>
         <div className="row">
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => setPicked(new Set(items.map((i) => i.id)))}>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => setAll(items.map((i) => i.id))}>
             {t('selectAll')}
           </button>
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => setPicked(new Set())}>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => setAll([])}>
             {t('selectNone')}
           </button>
         </div>
@@ -69,10 +75,12 @@ export default function ShoppingListDialog({ heading, ingredients, onClose }) {
             </li>
           ))}
         </ul>
-        {status === 'copied' && <p className="notice" role="status">✓ {t('shoppingCopied')}</p>}
+        <div role="status" aria-live="polite">
+          {status === 'copied' && <p className="notice">✓ {t('shoppingCopied')}</p>}
+          {status === 'failed' && <p className="notice notice-error">{t('shoppingCopyFailed')}</p>}
+        </div>
         {status === 'failed' && (
           <>
-            <p className="notice error" role="status">{t('shoppingCopyFailed')}</p>
             <textarea readOnly rows={Math.min(10, chosen.length + 2)} value={text} onFocus={(e) => e.target.select()} />
           </>
         )}
