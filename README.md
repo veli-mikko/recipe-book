@@ -49,3 +49,8 @@ npm run build    # production build into dist/
 ```
 
 Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`.
+
+## Licence
+
+The app's code is released under the [MIT licence](LICENSE): anyone may use, change and share it, as long as
+the licence text is kept. Your recipes are not part of the code and stay private on your device.
