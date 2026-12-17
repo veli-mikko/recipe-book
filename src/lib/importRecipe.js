@@ -15,14 +15,29 @@ export function helperTemplate(input) {
   return `${base.replace(/[/?]+$/, '')}/?url={url}`;
 }
 
+const OLD_PUBLIC = ['corsproxy.io', 'allorigins.win', 'codetabs.com'];
+
 export function getHelper() {
-  return localStorage.getItem(HELPER_KEY) ?? '';
+  const saved = localStorage.getItem(HELPER_KEY);
+  if (saved !== null) return saved;
+  // The first version kept a list of helper servers; carry over the user's own one, if any.
+  try {
+    const old = JSON.parse(localStorage.getItem('proxies') ?? '[]');
+    const own = Array.isArray(old) && old.find((p) => typeof p === 'string' && p.includes('{url}') && !OLD_PUBLIC.some((h) => p.includes(h)));
+    if (own) {
+      localStorage.setItem(HELPER_KEY, own);
+      return own;
+    }
+  } catch {
+    /* nothing to carry over */
+  }
+  return '';
 }
 
 export function setHelper(input) {
   const tpl = helperTemplate(input);
-  if (tpl) localStorage.setItem(HELPER_KEY, tpl);
-  else localStorage.removeItem(HELPER_KEY);
+  localStorage.setItem(HELPER_KEY, tpl);
+  localStorage.removeItem('proxies');
   return tpl;
 }
 

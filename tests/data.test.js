@@ -56,3 +56,15 @@ describe('helperTemplate', () => {
     ['  ', ''],
   ])('%s', (input, out) => expect(helperTemplate(input)).toBe(out));
 });
+
+import { getHelper } from '../src/lib/importRecipe.js';
+describe('getHelper', () => {
+  it('carries over the own helper from the first version', () => {
+    localStorage.clear();
+    localStorage.setItem('proxies', JSON.stringify(['https://corsproxy.io/?url={url}', 'https://me.workers.dev/?url={url}']));
+    expect(getHelper()).toBe('https://me.workers.dev/?url={url}');
+    localStorage.clear();
+    localStorage.setItem('proxies', JSON.stringify(['https://corsproxy.io/?url={url}']));
+    expect(getHelper()).toBe('');
+  });
+});
