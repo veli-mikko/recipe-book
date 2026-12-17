@@ -57,7 +57,7 @@ describe('helperTemplate', () => {
   ])('%s', (input, out) => expect(helperTemplate(input)).toBe(out));
 });
 
-import { getHelper } from '../src/lib/importRecipe.js';
+import { DEFAULT_HELPER, getHelper, setHelper } from '../src/lib/importRecipe.js';
 describe('getHelper', () => {
   it('carries over the own helper from the first version', () => {
     localStorage.clear();
@@ -65,7 +65,14 @@ describe('getHelper', () => {
     expect(getHelper()).toBe('https://me.workers.dev/?url={url}');
     localStorage.clear();
     localStorage.setItem('proxies', JSON.stringify(['https://corsproxy.io/?url={url}']));
-    expect(getHelper()).toBe('');
+    expect(getHelper()).toBe(DEFAULT_HELPER);
+  });
+  it('uses the built-in helper unless another is saved, and returns to it when cleared', () => {
+    localStorage.clear();
+    expect(getHelper()).toBe(DEFAULT_HELPER);
+    expect(setHelper('other.workers.dev')).toBe('https://other.workers.dev/?url={url}');
+    expect(getHelper()).toBe('https://other.workers.dev/?url={url}');
+    expect(setHelper('')).toBe(DEFAULT_HELPER);
   });
 });
 

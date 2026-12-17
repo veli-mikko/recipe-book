@@ -25,7 +25,7 @@ export default function ImportLink() {
       data = await importFromUrl(u);
     } catch {
       setBusy(false);
-      setError(t('importFailedFetch'));
+      setError(getHelper() ? t('importFailedFetch') : t('noHelper'));
       return;
     }
     let dishPhotoId = null;

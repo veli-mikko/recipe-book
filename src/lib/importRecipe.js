@@ -6,6 +6,10 @@ import { parseIngredientLine } from './ingredients.js';
 // Free public helper servers were tried first, but by late 2026 none of them worked from a website.
 const HELPER_KEY = 'linkHelper';
 
+// The owner's own helper server, built in so link import works on every device without setup.
+// It only answers requests from the app's own address (see proxy/worker.js).
+export const DEFAULT_HELPER = 'https://recipe-proxy.velimikkoikonen.workers.dev/?url={url}';
+
 /** Turns what the user pasted (e.g. https://recipe-proxy.name.workers.dev) into a template with {url}. */
 export function helperTemplate(input) {
   const s = (input ?? '').trim();
@@ -31,14 +35,16 @@ export function getHelper() {
   } catch {
     /* nothing to carry over */
   }
-  return '';
+  return DEFAULT_HELPER;
 }
 
 export function setHelper(input) {
   const tpl = helperTemplate(input);
-  localStorage.setItem(HELPER_KEY, tpl);
+  // An empty field means "use the built-in helper".
+  if (tpl) localStorage.setItem(HELPER_KEY, tpl);
+  else localStorage.removeItem(HELPER_KEY);
   localStorage.removeItem('proxies');
-  return tpl;
+  return getHelper();
 }
 
 export function getProxies() {

@@ -32,7 +32,8 @@ pictures, and **Restore from a backup** brings them back, also on a new phone.
 
 The app reads the recipe data that most recipe sites publish for search engines (schema.org "Recipe").
 Browsers do not let one website read another directly, so the page is fetched through **your own free helper
-server** on Cloudflare. Set it up once by following [`proxy/README.md`](proxy/README.md). Cloudflare sees the
+server** on Cloudflare, which is built into the app (`DEFAULT_HELPER` in `src/lib/importRecipe.js`), so
+it works on every device without setup. How it was set up: [`proxy/README.md`](proxy/README.md). Cloudflare sees the
 address of the pages you import, nothing else.
 
 Without a helper server you can still save the link and add the recipe as a screenshot.
