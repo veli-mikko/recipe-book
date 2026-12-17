@@ -73,6 +73,8 @@ describe('getHelper', () => {
     expect(setHelper('other.workers.dev')).toBe('https://other.workers.dev/?url={url}');
     expect(getHelper()).toBe('https://other.workers.dev/?url={url}');
     expect(setHelper('')).toBe(DEFAULT_HELPER);
+    setHelper('https://recipe-proxy.velimikkoikonen.workers.dev');
+    expect(localStorage.getItem('linkHelper')).toBeNull();
   });
 });
 

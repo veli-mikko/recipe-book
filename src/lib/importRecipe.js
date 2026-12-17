@@ -40,8 +40,8 @@ export function getHelper() {
 
 export function setHelper(input) {
   const tpl = helperTemplate(input);
-  // An empty field means "use the built-in helper".
-  if (tpl) localStorage.setItem(HELPER_KEY, tpl);
+  // An empty field, or the built-in address itself, means "use the built-in helper".
+  if (tpl && tpl !== DEFAULT_HELPER) localStorage.setItem(HELPER_KEY, tpl);
   else localStorage.removeItem(HELPER_KEY);
   localStorage.removeItem('proxies');
   return getHelper();

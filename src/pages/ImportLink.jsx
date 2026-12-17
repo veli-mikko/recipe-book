@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { emptyRecipe, putImage } from '../lib/db.js';
-import { fetchViaProxies, getHelper, importFromUrl } from '../lib/importRecipe.js';
+import { fetchViaProxies, importFromUrl } from '../lib/importRecipe.js';
 import { shrinkPhoto } from '../lib/images.js';
 import { normaliseUrl } from '../lib/url.js';
 
@@ -25,7 +25,7 @@ export default function ImportLink() {
       data = await importFromUrl(u);
     } catch {
       setBusy(false);
-      setError(getHelper() ? t('importFailedFetch') : t('noHelper'));
+      setError(t('importFailedFetch'));
       return;
     }
     let dishPhotoId = null;
@@ -70,12 +70,6 @@ export default function ImportLink() {
     >
       <h1>{t('importTitle')}</h1>
       <p className="hint">{t('importHint')}</p>
-      {!getHelper() && (
-        <div className="notice">
-          {t('noHelper')}{' '}
-          <Link to="/settings" state={{ focus: 'link-helper' }}>{t('openSettings')}</Link>
-        </div>
-      )}
       <input
         type="text"
         inputMode="url"
@@ -103,7 +97,7 @@ export default function ImportLink() {
           </button>
         </>
       )}
-      {getHelper() && <p className="privacy-note">🔒 {t('importPrivacy')}</p>}
+      <p className="privacy-note">🔒 {t('importPrivacy')}</p>
     </form>
   );
 }
