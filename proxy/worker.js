@@ -1,6 +1,7 @@
-// Optional: your own private helper server for link import, on Cloudflare Workers (free plan is enough).
+// Your own helper server for link import, on Cloudflare Workers (the free plan is enough).
 // It fetches a recipe page for the app, because browsers do not let a web page read other websites directly.
-// Setup: see proxy/README.md. Afterwards, put  https://<your-worker>.workers.dev/?url={url}  in the app's settings.
+// Setup: see proxy/README.md. Afterwards, paste the worker's address (https://<name>.<you>.workers.dev)
+// into the app: Menu → Settings and backup → Link import helper server.
 
 const ALLOWED_ORIGIN = 'https://veli-mikko.github.io';
 
@@ -10,6 +11,13 @@ export default {
       'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
     };
+    // Only answer requests made by the app's own pages. This stops casual misuse by other websites;
+    // it is not a password, because a determined person can fake these headers.
+    const origin = request.headers.get('Origin') ?? '';
+    const referer = request.headers.get('Referer') ?? '';
+    if (origin !== ALLOWED_ORIGIN && !referer.startsWith(`${ALLOWED_ORIGIN}/`)) {
+      return new Response('Forbidden', { status: 403 });
+    }
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
 
     const target = new URL(request.url).searchParams.get('url');

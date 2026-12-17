@@ -1,10 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { emptyRecipe, getRecipe, saveRecipe } from '../lib/db.js';
 import { newId } from '../lib/id.js';
+import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
 import IngredientEditor from '../components/IngredientEditor.jsx';
 import { PhotoField, ScreenshotsField } from '../components/images.jsx';
+
+/** A bare link is tidied up (https:// added); any other text, with or without a link in it, is kept as typed. */
+function tidySource(text) {
+  const t = text.trim();
+  const url = safeHttpUrl(normaliseUrl(t));
+  return url && !/\s/.test(t) ? url : t;
+}
 
 function Field({ label, hint, children }) {
   return (
@@ -99,6 +107,22 @@ export default function RecipeEdit() {
       });
   }, [id, isNew]);
 
+  // Remember the starting point, so we can warn before unsaved changes are thrown away.
+  // A draft that came from a link or screenshots counts as unsaved from the start.
+  const snapshot = recipe ? JSON.stringify([recipe, tagsText]) : null;
+  const initial = useRef(undefined);
+  if (initial.current === undefined && snapshot) initial.current = isNew && state?.draft ? null : snapshot;
+  const dirty = !saving && snapshot !== null && snapshot !== initial.current;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
   if (!recipe) return <p className="empty">…</p>;
   const set = (patch) => setRecipe((r) => ({ ...r, ...patch }));
 
@@ -115,6 +139,8 @@ export default function RecipeEdit() {
     const saved = await saveRecipe({
       ...recipe,
       title: recipe.title.trim(),
+      // A web link is tidied up; other text (e.g. "Grandma's cookbook p. 12") is kept as it is.
+      sourceUrl: tidySource(recipe.sourceUrl),
       tags: [...new Set(tagsText.split(',').map((s) => s.trim().toLowerCase().replace(/^#/, '')).filter(Boolean))],
       ingredients: clean(recipe.ingredients),
       variations: recipe.variations
@@ -144,8 +170,8 @@ export default function RecipeEdit() {
       <Field label={t('tags')} hint={t('tagsHint')}>
         <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} />
       </Field>
-      <Field label={t('sourceUrl')}>
-        <input type="url" inputMode="url" value={recipe.sourceUrl} placeholder="https://…" onChange={(e) => set({ sourceUrl: e.target.value })} />
+      <Field label={t('sourceUrl')} hint={t('sourceHint')}>
+        <input type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" value={recipe.sourceUrl} placeholder="https://…" onChange={(e) => set({ sourceUrl: e.target.value })} />
       </Field>
       <Field label={t('description')}>
         <textarea rows={2} value={recipe.description} onChange={(e) => set({ description: e.target.value })} />
@@ -206,7 +232,14 @@ export default function RecipeEdit() {
       </section>
 
       <div className="save-bar">
-        <button type="button" className="btn btn-ghost" onClick={() => navigate(-1)}>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => {
+            if (dirty && !confirm(t('unsavedChanges'))) return;
+            navigate(-1);
+          }}
+        >
           {t('cancel')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={saving}>

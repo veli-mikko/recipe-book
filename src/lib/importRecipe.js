@@ -2,25 +2,48 @@
 // Most recipe sites include machine-readable recipe data (schema.org "Recipe"), which is what we read.
 import { parseIngredientLine } from './ingredients.js';
 
-export const DEFAULT_PROXIES = [
-  'https://corsproxy.io/?url={url}',
-  'https://api.allorigins.win/raw?url={url}',
-  'https://api.codetabs.com/v1/proxy/?quest={url}',
-];
+// The address of your own helper server (see proxy/README.md), stored on this device only.
+// Free public helper servers were tried first, but by late 2026 none of them worked from a website.
+const HELPER_KEY = 'linkHelper';
 
-export function getProxies() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('proxies'));
-    if (Array.isArray(saved) && saved.length) return saved;
-  } catch {
-    /* use defaults */
-  }
-  return DEFAULT_PROXIES;
+/** Turns what the user pasted (e.g. https://recipe-proxy.name.workers.dev) into a template with {url}. */
+export function helperTemplate(input) {
+  const s = (input ?? '').trim();
+  if (!s) return '';
+  if (s.includes('{url}')) return s;
+  const base = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  return `${base.replace(/[/?]+$/, '')}/?url={url}`;
 }
 
-export function setProxies(list) {
-  if (!list?.length) localStorage.removeItem('proxies');
-  else localStorage.setItem('proxies', JSON.stringify(list));
+const OLD_PUBLIC = ['corsproxy.io', 'allorigins.win', 'codetabs.com'];
+
+export function getHelper() {
+  const saved = localStorage.getItem(HELPER_KEY);
+  if (saved !== null) return saved;
+  // The first version kept a list of helper servers; carry over the user's own one, if any.
+  try {
+    const old = JSON.parse(localStorage.getItem('proxies') ?? '[]');
+    const own = Array.isArray(old) && old.find((p) => typeof p === 'string' && p.includes('{url}') && !OLD_PUBLIC.some((h) => p.includes(h)));
+    if (own) {
+      localStorage.setItem(HELPER_KEY, own);
+      return own;
+    }
+  } catch {
+    /* nothing to carry over */
+  }
+  return '';
+}
+
+export function setHelper(input) {
+  const tpl = helperTemplate(input);
+  localStorage.setItem(HELPER_KEY, tpl);
+  localStorage.removeItem('proxies');
+  return tpl;
+}
+
+export function getProxies() {
+  const h = getHelper();
+  return h ? [h] : [];
 }
 
 function proxied(template, url) {
@@ -39,9 +62,11 @@ async function fetchWithTimeout(url, ms = 15000) {
   }
 }
 
-/** Tries the page directly first, then each helper server in turn. */
+/** Fetches a page (or picture) through the helper server. */
 export async function fetchViaProxies(url, asBlob = false) {
-  const attempts = [url, ...getProxies().map((p) => proxied(p, url))];
+  // Without a helper, try the site directly (works only for the few sites that allow it).
+  const helpers = getProxies();
+  const attempts = helpers.length ? helpers.map((p) => proxied(p, url)) : [url];
   let lastError;
   for (const target of attempts) {
     try {

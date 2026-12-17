@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { downloadBackup, restoreBackup } from '../lib/backup.js';
-import { DEFAULT_PROXIES, getProxies, setProxies } from '../lib/importRecipe.js';
+import { getHelper, setHelper } from '../lib/importRecipe.js';
 import { formatBytes } from '../lib/images.js';
 import { FileButton } from '../components/images.jsx';
 
@@ -11,7 +12,7 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [estimate, setEstimate] = useState(null);
   const [persisted, setPersisted] = useState(null);
-  const [proxyText, setProxyText] = useState(() => getProxies().join('\n'));
+  const [helper, setHelperText] = useState(() => getHelper().replace('/?url={url}', ''));
   const [proxySaved, setProxySaved] = useState(false);
 
   const refreshStorage = () => {
@@ -19,6 +20,10 @@ export default function Settings() {
     navigator.storage?.persisted?.().then(setPersisted).catch(() => {});
   };
   useEffect(refreshStorage, []);
+  const { state } = useLocation();
+  useEffect(() => {
+    if (state?.focus) document.getElementById(state.focus)?.scrollIntoView({ block: 'start' });
+  }, [state]);
 
   return (
     <div className="form">
@@ -72,15 +77,19 @@ export default function Settings() {
         <p className="hint">{t('installHint')}</p>
       </section>
 
-      <section className="panel">
+      <section className="panel" id="link-helper">
         <h2>{t('linkHelper')}</h2>
         <p className="hint">{t('linkHelperHint')}</p>
-        <textarea
-          rows={4}
-          value={proxyText}
+        <input
+          type="text"
+          inputMode="url"
+          autoCapitalize="off"
+          autoCorrect="off"
           spellCheck={false}
+          placeholder="https://recipe-proxy.….workers.dev"
+          value={helper}
           onChange={(e) => {
-            setProxyText(e.target.value);
+            setHelperText(e.target.value);
             setProxySaved(false);
           }}
         />
@@ -88,23 +97,15 @@ export default function Settings() {
           <button
             className="btn"
             onClick={() => {
-              setProxies(proxyText.split('\n').map((s) => s.trim()).filter((s) => s.includes('{url}')));
-              setProxyText(getProxies().join('\n'));
+              setHelperText(setHelper(helper).replace('/?url={url}', ''));
               setProxySaved(true);
             }}
           >
             {proxySaved ? `✓ ${t('saved')}` : t('save')}
           </button>
-          <button
-            className="btn btn-ghost"
-            onClick={() => {
-              setProxies([]);
-              setProxyText(DEFAULT_PROXIES.join('\n'));
-              setProxySaved(true);
-            }}
-          >
-            {t('resetDefaults')}
-          </button>
+          <a className="btn btn-ghost" href="https://github.com/veli-mikko/recipe-book/blob/main/proxy/README.md" target="_blank" rel="noreferrer">
+            {t('helperGuide')}
+          </a>
         </div>
       </section>
     </div>

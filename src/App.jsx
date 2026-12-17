@@ -7,6 +7,7 @@ import RecipeEdit from './pages/RecipeEdit.jsx';
 import RecipeView from './pages/RecipeView.jsx';
 import ImportLink from './pages/ImportLink.jsx';
 import Settings from './pages/Settings.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 export default function App() {
   const { t, lang, setLang } = useI18n();
@@ -14,14 +15,16 @@ export default function App() {
   const location = useLocation();
   useEffect(() => {
     setMenuOpen(false);
-    window.scrollTo(0, 0);
+    // A page that asks to show a particular section scrolls there itself.
+    if (!location.state?.focus) window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
   return (
     <>
       <header className="topbar">
         <Link to="/" className="brand">🍕 {t('appName')}</Link>
-        <button className="menu-btn" aria-label={t('menu')} onClick={() => setMenuOpen(true)}>☰</button>
+        <button className="menu-btn" aria-label={t('menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰</button>
       </header>
 
       {menuOpen && (
@@ -50,6 +53,7 @@ export default function App() {
       )}
 
       <main className="page">
+        <ErrorBoundary resetKey={location.pathname} message={t('somethingWrong')} homeLabel={t('recipes')}>
         <Routes>
           <Route path="/" element={<RecipeList />} />
           <Route path="/new" element={<AddChooser />} />
@@ -59,6 +63,7 @@ export default function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<RecipeList />} />
         </Routes>
+        </ErrorBoundary>
       </main>
     </>
   );

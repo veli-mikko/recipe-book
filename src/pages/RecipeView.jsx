@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../i18n.jsx';
 import { deleteRecipe, getRecipe, onChange, saveRecipe } from '../lib/db.js';
 import { ingredientsFor, stepsFor } from '../lib/variations.js';
+import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
 import { Lightbox, StoredImage } from '../components/images.jsx';
 
 export default function RecipeView() {
@@ -35,11 +36,15 @@ export default function RecipeView() {
 
   return (
     <article className="recipe">
-      {photo && <StoredImage id={photo} className="hero" onClick={() => setZoomId(photo)} />}
+      {photo && (
+        <button type="button" className="img-btn hero-btn" aria-label={t('enlarge')} onClick={() => setZoomId(photo)}>
+          <StoredImage id={photo} className="hero" />
+        </button>
+      )}
 
       <div className="recipe-head">
         <h1>
-          {recipe.title}
+          {recipe.title || t('untitled')}
           {variation && <span className="var-title"> · {variation.name}</span>}
         </h1>
         <button
@@ -54,7 +59,7 @@ export default function RecipeView() {
 
       {(recipe.servings || recipe.time) && (
         <p className="meta">
-          {recipe.servings && <span>🍽 {recipe.servings} {t('servings').toLowerCase()}</span>}
+          {recipe.servings && <span>🍽 {/^\d+(\s*[-–]\s*\d+)?$/.test(recipe.servings.trim()) ? t('servingsCount', recipe.servings) : recipe.servings}</span>}
           {recipe.time && <span>⏱ {recipe.time}</span>}
         </p>
       )}
@@ -123,18 +128,30 @@ export default function RecipeView() {
           <p className="hint">{t('tapToZoom')}</p>
           <div className="shots">
             {recipe.screenshotIds.map((sid) => (
-              <div key={sid} className="shot">
-                <StoredImage id={sid} onClick={() => setZoomId(sid)} />
-              </div>
+              <button key={sid} type="button" className="shot img-btn" aria-label={t('enlarge')} onClick={() => setZoomId(sid)}>
+                <StoredImage id={sid} />
+              </button>
             ))}
           </div>
         </section>
       )}
 
-      {recipe.sourceUrl && (
+      {safeHttpUrl(recipe.sourceUrl) ? (
         <p>
-          <a href={recipe.sourceUrl} target="_blank" rel="noreferrer">🔗 {t('openSource')}</a>
+          <a href={safeHttpUrl(recipe.sourceUrl)} target="_blank" rel="noreferrer">🔗 {t('openSource')}</a>
         </p>
+      ) : (
+        recipe.sourceUrl && (
+          <p className="hint">
+            {t('sourceUrl')}: {recipe.sourceUrl}
+            {safeHttpUrl(normaliseUrl(recipe.sourceUrl)) && (
+              <>
+                {' '}
+                <a href={safeHttpUrl(normaliseUrl(recipe.sourceUrl))} target="_blank" rel="noreferrer">🔗 {t('openSource')}</a>
+              </>
+            )}
+          </p>
+        )
       )}
 
       <div className="row actions">
@@ -152,7 +169,7 @@ export default function RecipeView() {
         </button>
       </div>
 
-      {zoomId && <Lightbox id={zoomId} onClose={() => setZoomId(null)} />}
+      {zoomId && <Lightbox id={zoomId} closeLabel={t('close')} onClose={() => setZoomId(null)} />}
     </article>
   );
 }

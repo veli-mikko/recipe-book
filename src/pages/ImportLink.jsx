@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { emptyRecipe, putImage } from '../lib/db.js';
-import { fetchViaProxies, importFromUrl } from '../lib/importRecipe.js';
+import { fetchViaProxies, getHelper, importFromUrl } from '../lib/importRecipe.js';
 import { shrinkPhoto } from '../lib/images.js';
-
-function normaliseUrl(s) {
-  const found = s.match(/https?:\/\/\S+/)?.[0] ?? s.trim();
-  if (!found) return '';
-  return /^https?:\/\//i.test(found) ? found : `https://${found}`;
-}
+import { normaliseUrl } from '../lib/url.js';
 
 export default function ImportLink() {
   const { t } = useI18n();
@@ -75,9 +70,17 @@ export default function ImportLink() {
     >
       <h1>{t('importTitle')}</h1>
       <p className="hint">{t('importHint')}</p>
+      {!getHelper() && (
+        <div className="notice">
+          {t('noHelper')}{' '}
+          <Link to="/settings" state={{ focus: 'link-helper' }}>{t('openSettings')}</Link>
+        </div>
+      )}
       <input
-        type="url"
+        type="text"
         inputMode="url"
+        autoCapitalize="off"
+        autoCorrect="off"
         placeholder={t('urlPlaceholder')}
         value={url}
         onChange={(e) => setUrl(e.target.value)}
@@ -100,6 +103,7 @@ export default function ImportLink() {
           </button>
         </>
       )}
+      {getHelper() && <p className="privacy-note">🔒 {t('importPrivacy')}</p>}
     </form>
   );
 }

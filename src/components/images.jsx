@@ -28,17 +28,23 @@ export function StoredImage({ id, alt = '', className, onClick }) {
   return <img src={url} alt={alt} className={className} onClick={onClick} loading="lazy" />;
 }
 
-export function Lightbox({ id, onClose }) {
+export function Lightbox({ id, onClose, closeLabel = 'Close' }) {
+  const closeRef = useRef();
   const url = useImageUrl(id);
   const [zoomed, setZoomed] = useState(false);
   useEffect(() => {
+    const previous = document.activeElement;
+    closeRef.current?.focus();
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previous?.focus?.();
+    };
   }, [onClose]);
   return (
-    <div className="lightbox" role="dialog">
-      <button className="lightbox-close" onClick={onClose} aria-label="Close">✕</button>
+    <div className="lightbox" role="dialog" aria-modal="true" aria-label={closeLabel}>
+      <button ref={closeRef} className="lightbox-close" onClick={onClose} aria-label={closeLabel}>✕</button>
       <div className={`lightbox-body ${zoomed ? 'zoomed' : ''}`}>
         {url && <img src={url} alt="" onClick={() => setZoomed((z) => !z)} />}
       </div>

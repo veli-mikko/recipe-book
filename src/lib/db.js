@@ -43,13 +43,49 @@ export function emptyRecipe() {
   };
 }
 
+const str = (v) => (v == null ? '' : String(v));
+const arr = (v) => (Array.isArray(v) ? v : []);
+const ingredient = (i) => ({ id: str(i?.id) || newId(), amount: str(i?.amount), name: str(i?.name), note: str(i?.note) });
+
+/** Fills in anything missing, so a recipe from an old or damaged backup cannot break the app. */
+export function normaliseRecipe(r) {
+  const base = emptyRecipe();
+  return {
+    ...base,
+    ...r,
+    id: str(r?.id) || base.id,
+    title: str(r?.title),
+    description: str(r?.description),
+    servings: str(r?.servings),
+    time: str(r?.time),
+    sourceUrl: str(r?.sourceUrl),
+    steps: str(r?.steps),
+    notes: str(r?.notes),
+    tags: arr(r?.tags).map(str).filter(Boolean),
+    ingredients: arr(r?.ingredients).map(ingredient),
+    screenshotIds: arr(r?.screenshotIds).map(str).filter(Boolean),
+    dishPhotoId: r?.dishPhotoId ? str(r.dishPhotoId) : null,
+    favourite: Boolean(r?.favourite),
+    variations: arr(r?.variations).map((v) => ({
+      id: str(v?.id) || newId(),
+      name: str(v?.name),
+      add: arr(v?.add).map(ingredient),
+      removeIds: arr(v?.removeIds).map(str),
+      steps: str(v?.steps),
+      notes: str(v?.notes),
+      dishPhotoId: v?.dishPhotoId ? str(v.dishPhotoId) : null,
+    })),
+  };
+}
+
 export async function listRecipes() {
-  const all = await (await db()).getAll('recipes');
+  const all = (await (await db()).getAll('recipes')).map(normaliseRecipe);
   return all.sort((a, b) => a.title.localeCompare(b.title));
 }
 
 export async function getRecipe(id) {
-  return (await db()).get('recipes', id);
+  const r = await (await db()).get('recipes', id);
+  return r ? normaliseRecipe(r) : undefined;
 }
 
 export async function saveRecipe(recipe) {
@@ -80,12 +116,12 @@ export async function deleteRecipe(id) {
 
 export async function putImage(blob) {
   const id = newId();
-  await (await db()).put('images', { id, blob, type: blob.type });
+  await (await db()).put('images', { id, blob, type: blob.type, createdAt: Date.now() });
   return id;
 }
 
 export async function putImageWithId(id, blob) {
-  await (await db()).put('images', { id, blob, type: blob.type });
+  await (await db()).put('images', { id, blob, type: blob.type, createdAt: Date.now() });
 }
 
 export async function getImage(id) {
@@ -103,12 +139,21 @@ export async function allImages() {
   return (await db()).getAll('images');
 }
 
-/** Removes stored pictures that no recipe uses any more. */
-export async function cleanupOrphanImages() {
+// A picture is stored as soon as it is picked, before the recipe is saved. The phone may reload
+// the page meanwhile (e.g. while the camera is open), so only clean up pictures older than this.
+const ORPHAN_GRACE_MS = 2 * 24 * 60 * 60 * 1000;
+
+/** Removes stored pictures that no recipe has used for a while. */
+export async function cleanupOrphanImages(now = Date.now()) {
   const used = new Set((await listRecipes()).flatMap(imageIdsOf));
   const d = await db();
-  const keys = await d.getAllKeys('images');
-  const orphans = keys.filter((k) => !used.has(k));
+  const orphans = [];
+  let cursor = await d.transaction('images').store.openCursor();
+  while (cursor) {
+    const img = cursor.value;
+    if (!used.has(img.id) && now - (img.createdAt ?? 0) > ORPHAN_GRACE_MS) orphans.push(img.id);
+    cursor = await cursor.continue();
+  }
   if (orphans.length) await deleteImages(orphans);
   return orphans.length;
 }
