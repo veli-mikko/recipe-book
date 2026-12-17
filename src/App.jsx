@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { LANGS, useI18n } from './i18n.jsx';
 import RecipeList from './pages/RecipeList.jsx';
@@ -8,7 +8,7 @@ import RecipeView from './pages/RecipeView.jsx';
 import ImportLink from './pages/ImportLink.jsx';
 import Settings from './pages/Settings.jsx';
 import Welcome from './pages/Welcome.jsx';
-import { welcomeSeen, welcomeText } from './welcomeText.js';
+import { markWelcomeSeen, welcomeSeen, welcomeText } from './welcomeText.js';
 import Logo from './components/Logo.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
@@ -18,7 +18,13 @@ export default function App() {
   // First-time users see the welcome page before anything else.
   const [showWelcome, setShowWelcome] = useState(() => !welcomeSeen());
   const location = useLocation();
+  // If a first-time user leaves the welcome page from the menu, treat it as read.
+  const firstPath = useRef(location.pathname);
   useEffect(() => {
+    if (showWelcome && location.pathname !== firstPath.current) {
+      markWelcomeSeen();
+      setShowWelcome(false);
+    }
     setMenuOpen(false);
     // A page that asks to show a particular section scrolls there itself.
     if (!location.state?.focus) window.scrollTo(0, 0);

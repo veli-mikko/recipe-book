@@ -9,15 +9,17 @@ export default function Welcome({ firstRun = false, onDone }) {
   const w = welcomeText[lang] ?? welcomeText.en;
   const navigate = useNavigate();
 
+  // On first run, "Got it" stays where the user was going (e.g. a recipe link shared
+  // to the app), so nothing is lost. replace: true keeps the phone's Back button tidy.
   const finish = (to, state) => {
     markWelcomeSeen();
     onDone?.();
-    navigate(to, state ? { state } : undefined);
+    if (to) navigate(to, { replace: !state, state });
   };
 
   return (
     <div className="welcome">
-      {firstRun && (
+      {(
         <div className="segmented welcome-lang" role="group" aria-label="Kieli / Language">
           {LANGS.map((l) => (
             <button key={l.code} className={lang === l.code ? 'active' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
@@ -52,7 +54,7 @@ export default function Welcome({ firstRun = false, onDone }) {
       </section>
 
       <div className="welcome-actions">
-        <button className="btn btn-primary" onClick={() => finish('/')}>
+        <button className="btn btn-primary" onClick={() => finish(firstRun ? null : '/')}>
           {firstRun ? w.start : w.back}
         </button>
         <button className="btn" onClick={() => finish('/settings', { focus: 'backup' })}>
