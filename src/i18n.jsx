@@ -30,6 +30,7 @@ const dict = {
     sortBy: 'Järjestys',
     sortTitle: 'Aakkosjärjestys',
     sortRecent: 'Viimeksi avatut ensin',
+    sortOldest: 'Pisimpään avaamattomat ensin',
     // add chooser
     howToAdd: 'Miten haluat lisätä reseptin?',
     typeManually: 'Kirjoita itse',
@@ -150,6 +151,7 @@ const dict = {
     sortBy: 'Sort',
     sortTitle: 'A to Z',
     sortRecent: 'Recently opened first',
+    sortOldest: 'Longest since opened first',
     howToAdd: 'How would you like to add the recipe?',
     typeManually: 'Type it in',
     typeManuallyHint: 'Type or paste the recipe into the form.',

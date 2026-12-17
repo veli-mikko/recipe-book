@@ -5,8 +5,15 @@ import { useRecipes } from '../lib/useRecipes.js';
 import { StoredImage } from '../components/images.jsx';
 import { relativeDay } from '../lib/time.js';
 
-// Recently opened first; never-opened recipes after them in A to Z order (the list arrives A to Z).
-const byRecentlyOpened = (a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0);
+// The list arrives in A to Z order; the sort is stable, so recipes opened at the same time
+// (or never) stay A to Z among themselves.
+const SORTS = {
+  title: null,
+  // Recently opened first; never-opened recipes last.
+  recent: (a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0),
+  // Longest since opened first, for rotating recipes; never-opened recipes come first.
+  oldest: (a, b) => (a.lastOpenedAt ?? 0) - (b.lastOpenedAt ?? 0),
+};
 
 function matches(r, q) {
   if (!q) return true;
@@ -28,7 +35,10 @@ export default function RecipeList() {
   const [query, setQuery] = useState(() => sessionStorage.getItem('q') ?? '');
   const [tag, setTag] = useState(() => sessionStorage.getItem('tag') ?? '');
   const [favOnly, setFavOnly] = useState(() => sessionStorage.getItem('fav') === '1');
-  const [sort, setSort] = useState(() => (localStorage.getItem('sort') === 'recent' ? 'recent' : 'title'));
+  const [sort, setSort] = useState(() => {
+    const saved = localStorage.getItem('sort');
+    return Object.hasOwn(SORTS, saved ?? '') ? saved : 'title';
+  });
 
   const remember = (k, v) => sessionStorage.setItem(k, v);
   const allTags = useMemo(
@@ -38,7 +48,7 @@ export default function RecipeList() {
   const shown = (recipes ?? []).filter(
     (r) => matches(r, query) && (!tag || r.tags?.includes(tag)) && (!favOnly || r.favourite),
   );
-  if (sort === 'recent') shown.sort(byRecentlyOpened);
+  if (SORTS[sort]) shown.sort(SORTS[sort]);
 
   return (
     <>
@@ -100,6 +110,7 @@ export default function RecipeList() {
           >
             <option value="title">{t('sortTitle')}</option>
             <option value="recent">{t('sortRecent')}</option>
+            <option value="oldest">{t('sortOldest')}</option>
           </select>
         </label>
       )}
