@@ -1,23 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
-import { deleteRecipe, getRecipe, onChange, saveRecipe } from '../lib/db.js';
+import { deleteRecipe, getRecipe, markOpened, onChange, saveRecipe } from '../lib/db.js';
+import { relativeDay } from '../lib/time.js';
 import { ingredientsFor, stepsFor } from '../lib/variations.js';
 import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
 import { Lightbox, StoredImage } from '../components/images.jsx';
 
 export default function RecipeView() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [recipe, setRecipe] = useState(undefined);
   const [zoomId, setZoomId] = useState(null);
+  // When this recipe was opened before this visit (shown on the page), and which recipe was recorded.
+  const [prevOpened, setPrevOpened] = useState(null);
+  const recordedId = useRef(null);
 
   useEffect(() => {
     const load = () => getRecipe(id).then((r) => setRecipe(r ?? null));
     load();
     return onChange(load);
+  }, [id]);
+
+  // Record the opening once per visit (switching variations does not count as a new opening).
+  useEffect(() => {
+    if (recordedId.current === id) return;
+    recordedId.current = id;
+    setPrevOpened(null);
+    getRecipe(id)
+      .then((r) => {
+        if (!r || recordedId.current !== id) return;
+        setPrevOpened(r.lastOpenedAt);
+        return markOpened(id);
+      })
+      .catch(() => {});
   }, [id]);
 
   if (recipe === undefined) return null;
@@ -66,6 +84,7 @@ export default function RecipeView() {
       {recipe.tags?.length > 0 && (
         <div className="card-tags">{recipe.tags.map((x) => `#${x}`).join(' ')}</div>
       )}
+      {prevOpened && <p className="hint">🕒 {t('previouslyOpened', relativeDay(prevOpened, lang))}</p>}
       {recipe.description && <p>{recipe.description}</p>}
 
       {recipe.variations?.length > 0 && (

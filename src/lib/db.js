@@ -38,6 +38,7 @@ export function emptyRecipe() {
     screenshotIds: [],
     variations: [],
     favourite: false,
+    lastOpenedAt: null,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -66,6 +67,7 @@ export function normaliseRecipe(r) {
     screenshotIds: arr(r?.screenshotIds).map(str).filter(Boolean),
     dishPhotoId: r?.dishPhotoId ? str(r.dishPhotoId) : null,
     favourite: Boolean(r?.favourite),
+    lastOpenedAt: Number.isFinite(r?.lastOpenedAt) && r.lastOpenedAt > 0 ? r.lastOpenedAt : null,
     variations: arr(r?.variations).map((v) => ({
       id: str(v?.id) || newId(),
       name: str(v?.name),
@@ -93,6 +95,25 @@ export async function saveRecipe(recipe) {
   await (await db()).put('recipes', r);
   notify();
   return r;
+}
+
+/**
+ * Records that a recipe was opened now (on this device only). Does not count as an edit, so
+ * updatedAt stays as it is. Returns the previous opening time (or null if never opened before).
+ */
+export async function markOpened(id, now = Date.now()) {
+  const d = await db();
+  const tx = d.transaction('recipes', 'readwrite');
+  const r = await tx.store.get(id);
+  if (!r) {
+    await tx.done;
+    return null;
+  }
+  const previous = normaliseRecipe(r).lastOpenedAt;
+  await tx.store.put({ ...r, lastOpenedAt: now });
+  await tx.done;
+  notify();
+  return previous;
 }
 
 /** All image ids a recipe refers to (its own and its variations'). */
