@@ -31,9 +31,11 @@ pictures, and **Restore from a backup** brings them back, also on a new phone.
 ## Link import
 
 The app reads the recipe data that most recipe sites publish for search engines (schema.org "Recipe").
-Browsers do not let one website read another directly, so the page is fetched through a helper server.
-Public helpers are used by default (corsproxy.io, allorigins.win, codetabs.com). They see the address of the page
-and your IP address, nothing else. See [`proxy/README.md`](proxy/README.md) to run your own free one instead.
+Browsers do not let one website read another directly, so the page is fetched through **your own free helper
+server** on Cloudflare. Set it up once by following [`proxy/README.md`](proxy/README.md). Cloudflare sees the
+address of the pages you import, nothing else.
+
+Without a helper server you can still save the link and add the recipe as a screenshot.
 
 Imported recipes are for personal use. The app keeps the link to the original page with each recipe.
 

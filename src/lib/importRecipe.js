@@ -2,25 +2,33 @@
 // Most recipe sites include machine-readable recipe data (schema.org "Recipe"), which is what we read.
 import { parseIngredientLine } from './ingredients.js';
 
-export const DEFAULT_PROXIES = [
-  'https://corsproxy.io/?url={url}',
-  'https://api.allorigins.win/raw?url={url}',
-  'https://api.codetabs.com/v1/proxy/?quest={url}',
-];
+// The address of your own helper server (see proxy/README.md), stored on this device only.
+// Free public helper servers were tried first, but by late 2026 none of them worked from a website.
+const HELPER_KEY = 'linkHelper';
 
-export function getProxies() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('proxies'));
-    if (Array.isArray(saved) && saved.length) return saved;
-  } catch {
-    /* use defaults */
-  }
-  return DEFAULT_PROXIES;
+/** Turns what the user pasted (e.g. https://recipe-proxy.name.workers.dev) into a template with {url}. */
+export function helperTemplate(input) {
+  const s = (input ?? '').trim();
+  if (!s) return '';
+  if (s.includes('{url}')) return s;
+  const base = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  return `${base.replace(/[/?]+$/, '')}/?url={url}`;
 }
 
-export function setProxies(list) {
-  if (!list?.length) localStorage.removeItem('proxies');
-  else localStorage.setItem('proxies', JSON.stringify(list));
+export function getHelper() {
+  return localStorage.getItem(HELPER_KEY) ?? '';
+}
+
+export function setHelper(input) {
+  const tpl = helperTemplate(input);
+  if (tpl) localStorage.setItem(HELPER_KEY, tpl);
+  else localStorage.removeItem(HELPER_KEY);
+  return tpl;
+}
+
+export function getProxies() {
+  const h = getHelper();
+  return h ? [h] : [];
 }
 
 function proxied(template, url) {

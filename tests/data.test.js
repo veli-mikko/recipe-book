@@ -43,3 +43,13 @@ describe('cleanupOrphanImages', () => {
     expect(await getImage(used)).toBeTruthy();
   });
 });
+
+import { helperTemplate } from '../src/lib/importRecipe.js';
+describe('helperTemplate', () => {
+  it.each([
+    ['https://recipe-proxy.me.workers.dev', 'https://recipe-proxy.me.workers.dev/?url={url}'],
+    ['recipe-proxy.me.workers.dev/', 'https://recipe-proxy.me.workers.dev/?url={url}'],
+    ['https://x.dev/?q={url}', 'https://x.dev/?q={url}'],
+    ['  ', ''],
+  ])('%s', (input, out) => expect(helperTemplate(input)).toBe(out));
+});

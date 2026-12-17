@@ -1,16 +1,26 @@
-# Own helper server for link import (optional)
+# Your own helper server for link import
 
-The app reads recipe pages through a "helper server" (a CORS proxy), because browsers block a web page
-from reading other websites directly. By default the app uses free public helper servers. They can be slow
-or stop working. If that happens, you can run your own for free on Cloudflare:
+Browsers do not let one website read another website directly. To read a recipe page, the app therefore
+asks a small "helper server" to fetch the page for it. Free public helper servers no longer work, so you run
+your own, for free, on Cloudflare Workers. It takes about 10 minutes and you only do it once.
 
-1. Create a free account at https://dash.cloudflare.com.
-2. Go to **Workers & Pages → Create → Create Worker**, give it a name (e.g. `recipe-proxy`) and click **Deploy**.
-3. Click **Edit code**, replace everything with the contents of `worker.js` in this folder, and click **Deploy**.
-4. Copy the worker address, for example `https://recipe-proxy.yourname.workers.dev`.
-5. In the app, open **Menu → Settings and backup → Link import helper server**, and enter
-   `https://recipe-proxy.yourname.workers.dev/?url={url}` on the first line. Save.
+## Steps
 
-The helper only answers requests that come from the app's own address. This stops other websites from using it,
-but it is not a lock: someone who knows the worker address could still fake those headers. Cloudflare's free plan
-has a daily request limit, so misuse cannot cost you money. Do not share the worker address.
+1. Go to https://dash.cloudflare.com/sign-up and create a free account (email and password). Confirm your email.
+2. In the left menu choose **Compute (Workers)** → **Workers & Pages** (the name may differ slightly),
+   then **Create** → **Create Worker** / **Start with Hello World**.
+3. Give it a name, for example `recipe-proxy`, and click **Deploy**.
+4. Click **Edit code**. Delete all the code you see, and paste in the full contents of
+   [`worker.js`](worker.js) from this folder (open it, then use the "Copy raw file" button). Click **Deploy**.
+5. Copy the worker's address shown on the page, for example `https://recipe-proxy.yourname.workers.dev`.
+6. In the app, open **☰ Menu → Settings and backup → Link import helper server**, paste the address and tap **Save**.
+
+Test it: open **Import from link** in the app and paste the address of a recipe page.
+
+## Good to know
+
+- The free plan allows 100,000 requests a day, far more than you need, and never costs money.
+- Cloudflare sees the addresses of the recipe pages you import. Nothing else from the app is sent.
+- The helper only answers requests that come from the app's own address
+  (`https://veli-mikko.github.io`). This stops other websites from using it, but it is not a lock: someone who
+  knows the worker address could fake that. Do not share the worker address.
