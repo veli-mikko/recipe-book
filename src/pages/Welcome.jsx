@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { LANGS, useI18n } from '../i18n.jsx';
 import { markWelcomeSeen, welcomeText } from '../welcomeText.js';
 import './welcome.css';
@@ -8,26 +8,25 @@ export default function Welcome({ firstRun = false, onDone }) {
   const { lang, setLang } = useI18n();
   const w = welcomeText[lang] ?? welcomeText.en;
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   // On first run, "Got it" stays where the user was going (e.g. a recipe link shared
   // to the app), so nothing is lost. replace: true keeps the phone's Back button tidy.
   const finish = (to, state) => {
     markWelcomeSeen();
     onDone?.();
-    if (to) navigate(to, { replace: !state, state });
+    if (to) navigate(to, { replace: !state || pathname === to, state });
   };
 
   return (
     <div className="welcome">
-      {(
-        <div className="segmented welcome-lang" role="group" aria-label="Kieli / Language">
-          {LANGS.map((l) => (
-            <button key={l.code} className={lang === l.code ? 'active' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
-              {l.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="segmented welcome-lang" role="group" aria-label="Kieli / Language">
+        {LANGS.map((l) => (
+          <button key={l.code} className={lang === l.code ? 'active' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
+            {l.label}
+          </button>
+        ))}
+      </div>
       <h1>{w.title}</h1>
       <p className="welcome-intro">{w.intro}</p>
 
@@ -54,7 +53,7 @@ export default function Welcome({ firstRun = false, onDone }) {
       </section>
 
       <div className="welcome-actions">
-        <button className="btn btn-primary" onClick={() => finish(firstRun ? null : '/')}>
+        <button className="btn btn-primary" onClick={() => finish(firstRun && pathname !== '/welcome' ? null : '/')}>
           {firstRun ? w.start : w.back}
         </button>
         <button className="btn" onClick={() => finish('/settings', { focus: 'backup' })}>

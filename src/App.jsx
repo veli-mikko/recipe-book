@@ -18,13 +18,17 @@ export default function App() {
   // First-time users see the welcome page before anything else.
   const [showWelcome, setShowWelcome] = useState(() => !welcomeSeen());
   const location = useLocation();
-  // If a first-time user leaves the welcome page from the menu, treat it as read.
-  const firstPath = useRef(location.pathname);
+  // Any navigation closes the menu. If a first-time user picks a page from the menu,
+  // treat the welcome page as read and show the chosen page.
+  const firstKey = useRef(location.key);
   useEffect(() => {
-    if (showWelcome && location.pathname !== firstPath.current) {
+    setMenuOpen(false);
+    if (location.key !== firstKey.current) {
       markWelcomeSeen();
       setShowWelcome(false);
     }
+  }, [location.key]);
+  useEffect(() => {
     setMenuOpen(false);
     // A page that asks to show a particular section scrolls there itself.
     if (!location.state?.focus) window.scrollTo(0, 0);

@@ -10,10 +10,10 @@ export const welcomeText = {
       'Kokkivihko ei omista yhtään reseptiä eikä julkaise niitä. Tallentamasi reseptit ovat vain omaan käyttöösi. Verkkosivujen ja kirjojen reseptien oikeudet kuuluvat niiden tekijöille. Siksi linkistä tuotuun reseptiin tallentuu linkki alkuperäiseen lähteeseen, ja muihin resepteihin voit kirjoittaa lähteen itse.',
     deviceTitle: 'Reseptit ovat vain tällä laitteella',
     deviceText:
-      'Reseptisi ja kuvasi tallentuvat vain tämän laitteen selaimeen. Niitä ei lähetetä mihinkään palvelimelle, eikä kukaan muu näe niitä. Ainoa poikkeus: kun tuot reseptin linkistä, sivun ja sen kuvan osoite kulkee apupalvelimen (Cloudflare) kautta.',
+      'Reseptisi ja kuvasi tallentuvat vain tämän laitteen selaimeen. Niitä ei lähetetä mihinkään palvelimelle, eikä kukaan muu näe niitä. Ainoa poikkeus: kun tuot reseptin linkistä, sivu ja sen kuva haetaan apupalvelimen (Cloudflare) kautta.',
     backupTitle: 'Varmuuskopioi usein',
     backupText:
-      'Koska tiedot ovat vain tällä laitteella, ne voivat kadota, jos puhelin hajoaa tai katoaa, selaimen tiedot tyhjennetään tai sovellus poistetaan. Tee varmuuskopio usein ja tallenna tiedosto turvaan, esimerkiksi pilvipalveluun tai sähköpostiin. Varmuuskopiolla saat reseptit myös uuteen puhelimeen.',
+      'Koska tiedot ovat vain tällä laitteella, ne voivat kadota, jos puhelin hajoaa tai häviää, selaimen tiedot tyhjennetään tai sovellus poistetaan. Tee varmuuskopio usein ja tallenna tiedosto turvaan, esimerkiksi pilvipalveluun tai sähköpostiin. Varmuuskopiolla saat reseptit myös uuteen puhelimeen.',
     start: 'Selvä, aloitetaan',
     toBackup: 'Siirry varmuuskopiointiin',
     back: 'Takaisin resepteihin',
@@ -28,7 +28,7 @@ export const welcomeText = {
       'Kokkivihko does not own any recipes and does not publish them. The recipes you save are for your personal use only. Recipes from websites and books belong to their authors. That is why a recipe imported from a link keeps a link to the original source, and for other recipes you can write the source yourself.',
     deviceTitle: 'Your recipes stay on this device',
     deviceText:
-      'Your recipes and pictures are stored only in this device’s browser. They are not sent to any server, and nobody else can see them. The only exception: when you import a recipe from a link, the address of the page and its picture goes through a helper server (Cloudflare).',
+      'Your recipes and pictures are stored only in this device’s browser. They are not sent to any server, and nobody else can see them. The only exception: when you import a recipe from a link, the page and its picture are fetched through a helper server (Cloudflare).',
     backupTitle: 'Back up often',
     backupText:
       'Because your data is only on this device, it can be lost if your phone breaks or is lost, the browser data is cleared, or the app is removed. Make a backup often and keep the file somewhere safe, such as cloud storage or email. A backup also lets you move your recipes to a new phone.',
