@@ -7,6 +7,7 @@ import RecipeEdit from './pages/RecipeEdit.jsx';
 import RecipeView from './pages/RecipeView.jsx';
 import ImportLink from './pages/ImportLink.jsx';
 import Settings from './pages/Settings.jsx';
+import Logo from './components/Logo.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 export default function App() {
@@ -23,7 +24,7 @@ export default function App() {
   return (
     <>
       <header className="topbar">
-        <Link to="/" className="brand">🍕 {t('appName')}</Link>
+        <Link to="/" className="brand"><Logo />{t('appName')}</Link>
         <button className="menu-btn" aria-label={t('menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰</button>
       </header>
 
