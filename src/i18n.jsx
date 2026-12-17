@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 
 const dict = {
   fi: {
-    appName: 'Reseptikirja',
+    appName: 'Kokkivihko',
     somethingWrong: 'Jokin meni vikaan tämän sivun näyttämisessä. Tietosi ovat tallessa.',
     servingsCount: (n) => (String(n).trim() === '1' ? `${n} annos` : `${n} annosta`),
     moveUp: 'Siirrä ylös',
@@ -123,7 +123,7 @@ const dict = {
     installHint: 'Android (Chrome): valikko ⋮ → "Lisää aloitusnäytölle". iPhone (Safari): Jaa-painike → "Lisää Koti-valikkoon".',
   },
   en: {
-    appName: 'Recipe Book',
+    appName: 'Kokkivihko',
     somethingWrong: 'Something went wrong while showing this page. Your data is safe.',
     servingsCount: (n) => (String(n).trim() === '1' ? `${n} serving` : `${n} servings`),
     moveUp: 'Move up',

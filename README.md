@@ -1,6 +1,6 @@
-# Recipe Book · Reseptikirja
+# Kokkivihko
 
-A personal recipe collection that works on your phone like an app (a PWA, "progressive web app").
+Kokkivihko ("cook's notebook" in Finnish) is a personal recipe collection that works on your phone like an app (a PWA, "progressive web app").
 
 **Open the app:** https://kokkivihko.app/ (the old address https://veli-mikko.github.io/recipe-book/ forwards there)
 
