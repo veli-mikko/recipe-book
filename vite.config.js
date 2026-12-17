@@ -2,8 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// The site is published at https://<user>.github.io/recipe-book/
-const base = process.env.BASE_PATH ?? '/recipe-book/';
+// Relative paths, so the same build works at https://kokkivihko.app/ and at the old
+// https://veli-mikko.github.io/recipe-book/ address.
+const base = './';
 
 export default defineConfig({
   base,

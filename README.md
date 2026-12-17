@@ -2,7 +2,7 @@
 
 A personal recipe collection that works on your phone like an app (a PWA, "progressive web app").
 
-**Open the app:** https://veli-mikko.github.io/recipe-book/
+**Open the app:** https://kokkivihko.app/ (the old address https://veli-mikko.github.io/recipe-book/ forwards there)
 
 ## What it does
 
@@ -50,6 +50,8 @@ npm run build    # production build into dist/
 ```
 
 Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`.
+The build uses relative paths (`base: './'`), so it works both at the domain root and under `/recipe-book/`.
+The custom domain is set in the repository's Settings → Pages.
 
 ## Licence
 

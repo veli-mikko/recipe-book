@@ -3,21 +3,23 @@
 // Setup: see proxy/README.md. Afterwards, paste the worker's address (https://<name>.<you>.workers.dev)
 // into the app: Menu → Settings and backup → Link import helper server.
 
-const ALLOWED_ORIGIN = 'https://veli-mikko.github.io';
+// The app's own addresses. Only pages served from these may use the helper.
+const ALLOWED_ORIGINS = ['https://kokkivihko.app', 'https://veli-mikko.github.io'];
 
 export default {
   async fetch(request) {
-    const cors = {
-      'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    };
     // Only answer requests made by the app's own pages. This stops casual misuse by other websites;
     // it is not a password, because a determined person can fake these headers.
     const origin = request.headers.get('Origin') ?? '';
     const referer = request.headers.get('Referer') ?? '';
-    if (origin !== ALLOWED_ORIGIN && !referer.startsWith(`${ALLOWED_ORIGIN}/`)) {
-      return new Response('Forbidden', { status: 403 });
-    }
+    const allowed =
+      ALLOWED_ORIGINS.find((o) => o === origin) ?? ALLOWED_ORIGINS.find((o) => referer.startsWith(`${o}/`));
+    if (!allowed) return new Response('Forbidden', { status: 403 });
+    const cors = {
+      'Access-Control-Allow-Origin': allowed,
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      Vary: 'Origin',
+    };
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
 
     const target = new URL(request.url).searchParams.get('url');

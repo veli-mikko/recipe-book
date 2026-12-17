@@ -20,6 +20,15 @@ describe('helper server', () => {
     expect(fetch).toHaveBeenCalledWith('https://site.fi/r', expect.anything());
   });
 
+  it('also serves the app at kokkivihko.app', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>ok</html>', { headers: { 'content-type': 'text/html' } })));
+    const res = await call({ Origin: 'https://kokkivihko.app' });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://kokkivihko.app');
+    expect((await call({ Origin: 'https://kokkivihko.app.evil.example' })).status).toBe(403);
+    expect((await call({ Referer: 'https://kokkivihko.app.evil.example/x' })).status).toBe(403);
+  });
+
   it('rejects non-web addresses', async () => {
     const res = await call({ Origin: 'https://veli-mikko.github.io' }, 'https://w.dev/?url=file%3A%2F%2F%2Fetc');
     expect(res.status).toBe(400);
