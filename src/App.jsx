@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { LANGS, useI18n } from './i18n.jsx';
+import RecipeList from './pages/RecipeList.jsx';
+import AddChooser from './pages/AddChooser.jsx';
+import RecipeEdit from './pages/RecipeEdit.jsx';
+import RecipeView from './pages/RecipeView.jsx';
+import ImportLink from './pages/ImportLink.jsx';
+import Settings from './pages/Settings.jsx';
+
+export default function App() {
+  const { t, lang, setLang } = useI18n();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => {
+    setMenuOpen(false);
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  return (
+    <>
+      <header className="topbar">
+        <Link to="/" className="brand">🍕 {t('appName')}</Link>
+        <button className="menu-btn" aria-label={t('menu')} onClick={() => setMenuOpen(true)}>☰</button>
+      </header>
+
+      {menuOpen && (
+        <div className="sheet-backdrop" onClick={() => setMenuOpen(false)}>
+          <nav className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <strong>{t('menu')}</strong>
+              <button className="icon-btn" aria-label={t('close')} onClick={() => setMenuOpen(false)}>✕</button>
+            </div>
+            <Link to="/" className="sheet-link">📖 {t('recipes')}</Link>
+            <Link to="/new" className="sheet-link">➕ {t('addRecipe')}</Link>
+            <Link to="/import" className="sheet-link">🔗 {t('importLink')}</Link>
+            <Link to="/settings" className="sheet-link">⚙️ {t('settings')}</Link>
+            <div className="sheet-section">
+              <div className="label">🌐 {t('language')}</div>
+              <div className="segmented">
+                {LANGS.map((l) => (
+                  <button key={l.code} className={lang === l.code ? 'active' : ''} onClick={() => setLang(l.code)}>
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </nav>
+        </div>
+      )}
+
+      <main className="page">
+        <Routes>
+          <Route path="/" element={<RecipeList />} />
+          <Route path="/new" element={<AddChooser />} />
+          <Route path="/import" element={<ImportLink />} />
+          <Route path="/edit/:id" element={<RecipeEdit />} />
+          <Route path="/r/:id" element={<RecipeView />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="*" element={<RecipeList />} />
+        </Routes>
+      </main>
+    </>
+  );
+}

@@ -1,0 +1,45 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// The site is published at https://<user>.github.io/recipe-book/
+const base = process.env.BASE_PATH ?? '/recipe-book/';
+
+export default defineConfig({
+  base,
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'Recipe Book',
+        short_name: 'Recipes',
+        description: 'Your own recipe collection',
+        lang: 'fi',
+        start_url: base,
+        scope: base,
+        display: 'standalone',
+        background_color: '#fbf7f2',
+        theme_color: '#b5482b',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        // Lets you "Share" a web page to this app on Android.
+        share_target: {
+          action: base,
+          method: 'GET',
+          params: { title: 'share_title', text: 'share_text', url: 'share_url' },
+        },
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+      },
+    }),
+  ],
+  test: {
+    environment: 'jsdom',
+  },
+});
