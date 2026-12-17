@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom';
 import { I18nProvider } from './i18n.jsx';
 import App from './App.jsx';
 import { cleanupOrphanImages } from './lib/db.js';
+import './fonts.css';
 import './styles.css';
 
 // A link shared to the app from another app (Android "Share" menu) arrives as ?share_url=…
