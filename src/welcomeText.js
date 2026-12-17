@@ -17,7 +17,7 @@ export const welcomeText = {
     start: 'Selvä, aloitetaan',
     toBackup: 'Siirry varmuuskopiointiin',
     back: 'Takaisin resepteihin',
-    later: 'Löydät tämän sivun myöhemmin valikosta kohdasta “Tietoa sovelluksesta”.',
+    later: 'Löydät tämän sivun myöhemmin valikosta kohdasta ”Tietoa sovelluksesta”.',
   },
   en: {
     menuLink: 'About this app',
