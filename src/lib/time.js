@@ -14,6 +14,6 @@ export function relativeDay(ms, lang, now = Date.now()) {
   const days = Math.max(0, Math.round((startOfDay(now) - startOfDay(ms)) / DAY));
   if (days < 7) return rtf.format(-days, 'day');
   if (days < 31) return rtf.format(-Math.floor(days / 7), 'week');
-  if (days < 365) return rtf.format(-Math.floor(days / 30), 'month');
-  return rtf.format(-Math.floor(days / 365), 'year');
+  if (days < 360) return rtf.format(-Math.floor(days / 30), 'month');
+  return rtf.format(-Math.max(1, Math.floor(days / 365)), 'year');
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { deleteRecipe, getRecipe, markOpened, onChange, saveRecipe } from '../lib/db.js';
@@ -7,6 +7,11 @@ import { ingredientsFor, stepsFor } from '../lib/variations.js';
 import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
 import { Lightbox, StoredImage } from '../components/images.jsx';
 
+// The recipe opened most recently in this app session, so that returning to it soon after
+// (e.g. from the edit page) is not counted as a new opening.
+const SAME_VISIT_MS = 30 * 60 * 1000;
+let lastVisit = { id: null, at: 0, prev: null };
+
 export default function RecipeView() {
   const { t, lang } = useI18n();
   const { id } = useParams();
@@ -14,9 +19,8 @@ export default function RecipeView() {
   const [params, setParams] = useSearchParams();
   const [recipe, setRecipe] = useState(undefined);
   const [zoomId, setZoomId] = useState(null);
-  // When this recipe was opened before this visit (shown on the page), and which recipe was recorded.
+  // When this recipe was opened before this visit (shown on the page).
   const [prevOpened, setPrevOpened] = useState(null);
-  const recordedId = useRef(null);
 
   useEffect(() => {
     const load = () => getRecipe(id).then((r) => setRecipe(r ?? null));
@@ -24,16 +28,22 @@ export default function RecipeView() {
     return onChange(load);
   }, [id]);
 
-  // Record the opening once per visit (switching variations does not count as a new opening).
+  // Record the opening once per visit. Switching variations, or coming back from the edit page
+  // soon after, does not count as a new opening.
   useEffect(() => {
-    if (recordedId.current === id) return;
-    recordedId.current = id;
+    const now = Date.now();
+    if (lastVisit.id === id && now - lastVisit.at < SAME_VISIT_MS) {
+      setPrevOpened(lastVisit.prev);
+      return;
+    }
+    lastVisit = { id, at: now, prev: null };
     setPrevOpened(null);
     getRecipe(id)
       .then((r) => {
-        if (!r || recordedId.current !== id) return;
+        if (!r || lastVisit.id !== id) return;
+        lastVisit.prev = r.lastOpenedAt;
         setPrevOpened(r.lastOpenedAt);
-        return markOpened(id);
+        return markOpened(id, now);
       })
       .catch(() => {});
   }, [id]);

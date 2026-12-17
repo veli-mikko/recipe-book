@@ -98,7 +98,7 @@ export async function saveRecipe(recipe) {
 }
 
 /**
- * Records that a recipe was opened now (on this device only). Does not count as an edit, so
+ * Records that a recipe was opened now. Stored on this device (and in backups). Not an edit, so
  * updatedAt stays as it is. Returns the previous opening time (or null if never opened before).
  */
 export async function markOpened(id, now = Date.now()) {

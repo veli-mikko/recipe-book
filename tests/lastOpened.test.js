@@ -30,6 +30,8 @@ describe('relativeDay', () => {
     [3, 'en', '3 days ago'],
     [14, 'en', '2 weeks ago'],
     [90, 'en', '3 months ago'],
+    [362, 'en', 'last year'],
+    [800, 'en', '2 years ago'],
     [0, 'fi', 'tänään'],
     [1, 'fi', 'eilen'],
     [3, 'fi', '3 päivää sitten'],
