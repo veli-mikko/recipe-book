@@ -29,7 +29,7 @@ export default function Settings() {
     <div className="form">
       <h1>{t('settings')}</h1>
 
-      <section className="panel">
+      <section className="panel" id="backup">
         <h2>{t('backup')}</h2>
         <p className="hint">{t('backupHint')}</p>
         <div className="row">

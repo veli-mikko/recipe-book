@@ -7,12 +7,16 @@ import RecipeEdit from './pages/RecipeEdit.jsx';
 import RecipeView from './pages/RecipeView.jsx';
 import ImportLink from './pages/ImportLink.jsx';
 import Settings from './pages/Settings.jsx';
+import Welcome from './pages/Welcome.jsx';
+import { welcomeSeen, welcomeText } from './welcomeText.js';
 import Logo from './components/Logo.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 export default function App() {
   const { t, lang, setLang } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
+  // First-time users see the welcome page before anything else.
+  const [showWelcome, setShowWelcome] = useState(() => !welcomeSeen());
   const location = useLocation();
   useEffect(() => {
     setMenuOpen(false);
@@ -39,6 +43,7 @@ export default function App() {
             <Link to="/new" className="sheet-link">➕ {t('addRecipe')}</Link>
             <Link to="/import" className="sheet-link">🔗 {t('importLink')}</Link>
             <Link to="/settings" className="sheet-link">⚙️ {t('settings')}</Link>
+            <Link to="/welcome" className="sheet-link">ℹ️ {(welcomeText[lang] ?? welcomeText.en).menuLink}</Link>
             <div className="sheet-section">
               <div className="label">🌐 {t('language')}</div>
               <div className="segmented">
@@ -55,6 +60,9 @@ export default function App() {
 
       <main className="page">
         <ErrorBoundary resetKey={location.pathname} message={t('somethingWrong')} homeLabel={t('recipes')}>
+        {showWelcome ? (
+          <Welcome firstRun onDone={() => setShowWelcome(false)} />
+        ) : (
         <Routes>
           <Route path="/" element={<RecipeList />} />
           <Route path="/new" element={<AddChooser />} />
@@ -62,8 +70,10 @@ export default function App() {
           <Route path="/edit/:id" element={<RecipeEdit />} />
           <Route path="/r/:id" element={<RecipeView />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/welcome" element={<Welcome />} />
           <Route path="*" element={<RecipeList />} />
         </Routes>
+        )}
         </ErrorBoundary>
       </main>
     </>

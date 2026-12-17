@@ -1,0 +1,11 @@
+.welcome { padding-top: 4px; }
+.welcome-lang { max-width: 260px; margin: 0 0 14px auto; }
+.welcome-intro { color: var(--muted); margin: 0 0 14px; }
+.welcome-point { padding: 14px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.welcome-point h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.welcome-point p { margin: 0; }
+.welcome-icon { font-size: 1.6rem; line-height: 1.2; flex: none; }
+.welcome-backup { border-color: var(--accent); }
+.welcome-actions { display: grid; gap: 10px; margin-top: 18px; }
+.welcome-actions .btn { width: 100%; justify-content: center; min-height: 48px; }
+.welcome-later { text-align: center; margin-top: 14px; }
