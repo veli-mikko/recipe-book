@@ -1,0 +1,29 @@
+// Optional: your own private helper server for link import, on Cloudflare Workers (free plan is enough).
+// It fetches a recipe page for the app, because browsers do not let a web page read other websites directly.
+// Setup: see proxy/README.md. Afterwards, put  https://<your-worker>.workers.dev/?url={url}  in the app's settings.
+
+const ALLOWED_ORIGIN = 'https://veli-mikko.github.io';
+
+export default {
+  async fetch(request) {
+    const cors = {
+      'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    };
+    if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+
+    const target = new URL(request.url).searchParams.get('url');
+    if (!target || !/^https?:\/\//i.test(target)) {
+      return new Response('Missing ?url=', { status: 400, headers: cors });
+    }
+    const res = await fetch(target, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (recipe-book link import)', Accept: 'text/html,image/*,*/*' },
+      redirect: 'follow',
+    });
+    const type = res.headers.get('content-type') ?? '';
+    if (!/text\/html|application\/xhtml|image\//i.test(type)) {
+      return new Response('Unsupported content', { status: 415, headers: cors });
+    }
+    return new Response(res.body, { status: res.status, headers: { ...cors, 'Content-Type': type } });
+  },
+};

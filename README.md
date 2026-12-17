@@ -1,3 +1,45 @@
 # Recipe Book · Reseptikirja
 
-A personal recipe collection app for the phone.
+A personal recipe collection that works on your phone like an app (a PWA, "progressive web app").
+
+**Open the app:** https://veli-mikko.github.io/recipe-book/
+
+## What it does
+
+- **Save recipes three ways:** type or paste them, import from a link, or save screenshots.
+- **Variations:** one base recipe (e.g. *Pizza*) with named variations (e.g. *Margherita*, *Pepperoni*)
+  that add extra ingredients, leave out base ingredients and add extra steps. Each can have its own photo.
+- **Substitutes:** an ingredient can have a note such as "or oat milk".
+- **Photos:** a photo of the finished dish, and screenshots that you can tap to enlarge.
+- **Find:** search (names, ingredients, tags, variations), tag filters and favourites.
+- **Finnish and English**, chosen in the menu.
+- **Works offline** once opened.
+
+## Where is my data?
+
+Everything is stored **only on your device**, in the browser's storage (IndexedDB). Nothing is uploaded.
+Use **Menu → Settings and backup → Save a backup** regularly. The backup file contains all recipes and
+pictures, and **Restore from a backup** brings them back, also on a new phone.
+
+## Install on your phone
+
+- **Android (Chrome):** open the app address, then menu ⋮ → *Add to Home screen* (or *Install app*).
+  After installing, you can also **share** a recipe page from Chrome to the app.
+- **iPhone (Safari):** open the app address, then the Share button → *Add to Home Screen*.
+
+## Link import
+
+The app reads the recipe data that most recipe sites publish for search engines (schema.org "Recipe").
+Browsers do not let one website read another directly, so the page is fetched through a helper server.
+Public helpers are used by default; see [`proxy/README.md`](proxy/README.md) to run your own free one.
+
+## For developers
+
+```bash
+npm install
+npm run dev      # local development server
+npm test         # unit tests
+npm run build    # production build into dist/
+```
+
+Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`.
