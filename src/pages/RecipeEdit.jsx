@@ -132,7 +132,8 @@ export default function RecipeEdit() {
     const saved = await saveRecipe({
       ...recipe,
       title: recipe.title.trim(),
-      sourceUrl: safeHttpUrl(normaliseUrl(recipe.sourceUrl)),
+      // A web link is tidied up; other text (e.g. "Grandma's cookbook p. 12") is kept as it is.
+      sourceUrl: safeHttpUrl(normaliseUrl(recipe.sourceUrl)) || recipe.sourceUrl.trim(),
       tags: [...new Set(tagsText.split(',').map((s) => s.trim().toLowerCase().replace(/^#/, '')).filter(Boolean))],
       ingredients: clean(recipe.ingredients),
       variations: recipe.variations
@@ -162,7 +163,7 @@ export default function RecipeEdit() {
       <Field label={t('tags')} hint={t('tagsHint')}>
         <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} />
       </Field>
-      <Field label={t('sourceUrl')}>
+      <Field label={t('sourceUrl')} hint={t('sourceHint')}>
         <input type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" value={recipe.sourceUrl} placeholder="https://…" onChange={(e) => set({ sourceUrl: e.target.value })} />
       </Field>
       <Field label={t('description')}>

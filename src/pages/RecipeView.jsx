@@ -44,7 +44,7 @@ export default function RecipeView() {
 
       <div className="recipe-head">
         <h1>
-          {recipe.title}
+          {recipe.title || t('untitled')}
           {variation && <span className="var-title"> · {variation.name}</span>}
         </h1>
         <button
@@ -59,7 +59,7 @@ export default function RecipeView() {
 
       {(recipe.servings || recipe.time) && (
         <p className="meta">
-          {recipe.servings && <span>🍽 {/^\d/.test(recipe.servings) ? t('servingsCount', recipe.servings) : recipe.servings}</span>}
+          {recipe.servings && <span>🍽 {/^\d+(\s*[-–]\s*\d+)?$/.test(recipe.servings.trim()) ? t('servingsCount', recipe.servings) : recipe.servings}</span>}
           {recipe.time && <span>⏱ {recipe.time}</span>}
         </p>
       )}
@@ -136,10 +136,16 @@ export default function RecipeView() {
         </section>
       )}
 
-      {safeHttpUrl(recipe.sourceUrl) && (
+      {safeHttpUrl(recipe.sourceUrl) ? (
         <p>
           <a href={safeHttpUrl(recipe.sourceUrl)} target="_blank" rel="noreferrer">🔗 {t('openSource')}</a>
         </p>
+      ) : (
+        recipe.sourceUrl && (
+          <p className="hint">
+            {t('sourceUrl')}: {recipe.sourceUrl}
+          </p>
+        )
       )}
 
       <div className="row actions">

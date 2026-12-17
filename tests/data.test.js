@@ -9,6 +9,9 @@ describe('links', () => {
     ['www.k-ruoka.fi/reseptit/pizza', 'https://www.k-ruoka.fi/reseptit/pizza'],
     ['Katso tämä https://valio.fi/r/1 hyvä', 'https://valio.fi/r/1'],
     ['just words', ''],
+    ['Kotiliesi 3.2024', ''],
+    ['(https://a.fi/x)', 'https://a.fi/x'],
+    ['katso valio.fi/r/1.', 'https://valio.fi/r/1'],
   ])('normaliseUrl(%s)', (input, out) => expect(normaliseUrl(input)).toBe(out));
 
   it('allows only web links', () => {

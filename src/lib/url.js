@@ -2,7 +2,11 @@
 export function normaliseUrl(s) {
   const text = (s ?? '').trim();
   if (!text) return '';
-  const found = text.match(/https?:\/\/\S+/i)?.[0] ?? text.split(/\s+/).find((w) => /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(w)) ?? '';
+  let found =
+    text.match(/https?:\/\/\S+/i)?.[0] ??
+    text.split(/\s+/).find((w) => /^([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(w.replace(/[)\].,;:!?'"»”]+$/, ''))) ??
+    '';
+  found = found.replace(/[)\].,;:!?'"»”]+$/, '');
   if (!found) return '';
   return /^https?:\/\//i.test(found) ? found : `https://${found}`;
 }

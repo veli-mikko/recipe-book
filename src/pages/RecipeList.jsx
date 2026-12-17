@@ -95,7 +95,7 @@ export default function RecipeList() {
                 <div className="card-body">
                   <div className="card-title">
                     {r.favourite && <span className="star">★ </span>}
-                    {r.title}
+                    {r.title || t('untitled')}
                   </div>
                   {r.variations?.length > 0 && (
                     <div className="card-sub">
