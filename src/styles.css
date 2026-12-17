@@ -208,3 +208,4 @@ button.shot { border: 1px solid var(--line); }
 .error-page { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; margin-top: 24px; }
 .privacy-note { color: var(--muted); font-size: 0.82rem; margin-top: 16px; }
 .btn { min-height: 44px; }
+.panel { scroll-margin-top: 80px; }

@@ -15,7 +15,9 @@ export default function App() {
   const location = useLocation();
   useEffect(() => {
     setMenuOpen(false);
-    window.scrollTo(0, 0);
+    // A page that asks to show a particular section scrolls there itself.
+    if (!location.state?.focus) window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
   return (
