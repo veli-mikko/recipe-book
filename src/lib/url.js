@@ -4,7 +4,7 @@ export function normaliseUrl(s) {
   if (!text) return '';
   let found =
     text.match(/https?:\/\/\S+/i)?.[0] ??
-    text.split(/\s+/).find((w) => /^([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(w.replace(/[)\].,;:!?'"»”]+$/, ''))) ??
+    text.split(/\s+/).map((w) => w.replace(/^[(\['"«“]+/, '')).find((w) => /^([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(w.replace(/[)\].,;:!?'"»”]+$/, ''))) ??
     '';
   found = found.replace(/[)\].,;:!?'"»”]+$/, '');
   if (!found) return '';

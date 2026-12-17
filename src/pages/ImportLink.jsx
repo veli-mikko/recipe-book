@@ -73,7 +73,7 @@ export default function ImportLink() {
       {!getHelper() && (
         <div className="notice">
           {t('noHelper')}{' '}
-          <Link to="/settings">{t('openSettings')}</Link>
+          <Link to="/settings" state={{ focus: 'link-helper' }}>{t('openSettings')}</Link>
         </div>
       )}
       <input
@@ -103,7 +103,7 @@ export default function ImportLink() {
           </button>
         </>
       )}
-      <p className="privacy-note">🔒 {t('importPrivacy')}</p>
+      {getHelper() && <p className="privacy-note">🔒 {t('importPrivacy')}</p>}
     </form>
   );
 }

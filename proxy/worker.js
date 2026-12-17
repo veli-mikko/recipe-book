@@ -1,6 +1,7 @@
-// Optional: your own private helper server for link import, on Cloudflare Workers (free plan is enough).
+// Your own helper server for link import, on Cloudflare Workers (the free plan is enough).
 // It fetches a recipe page for the app, because browsers do not let a web page read other websites directly.
-// Setup: see proxy/README.md. Afterwards, put  https://<your-worker>.workers.dev/?url={url}  in the app's settings.
+// Setup: see proxy/README.md. Afterwards, paste the worker's address (https://<name>.<you>.workers.dev)
+// into the app: Menu → Settings and backup → Link import helper server.
 
 const ALLOWED_ORIGIN = 'https://veli-mikko.github.io';
 

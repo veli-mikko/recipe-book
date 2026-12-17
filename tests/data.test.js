@@ -68,3 +68,7 @@ describe('getHelper', () => {
     expect(getHelper()).toBe('');
   });
 });
+
+describe('more link cleanup', () => {
+  it('finds a bare link in brackets', () => expect(normaliseUrl('Valion sivut (valio.fi/r/2).')).toBe('https://valio.fi/r/2'));
+});

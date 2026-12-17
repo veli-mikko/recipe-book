@@ -62,9 +62,11 @@ async function fetchWithTimeout(url, ms = 15000) {
   }
 }
 
-/** Tries the page directly first, then each helper server in turn. */
+/** Fetches a page (or picture) through the helper server. */
 export async function fetchViaProxies(url, asBlob = false) {
-  const attempts = [url, ...getProxies().map((p) => proxied(p, url))];
+  // Without a helper, try the site directly (works only for the few sites that allow it).
+  const helpers = getProxies();
+  const attempts = helpers.length ? helpers.map((p) => proxied(p, url)) : [url];
   let lastError;
   for (const target of attempts) {
     try {

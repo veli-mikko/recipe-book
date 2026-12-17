@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { downloadBackup, restoreBackup } from '../lib/backup.js';
 import { getHelper, setHelper } from '../lib/importRecipe.js';
@@ -19,6 +20,10 @@ export default function Settings() {
     navigator.storage?.persisted?.().then(setPersisted).catch(() => {});
   };
   useEffect(refreshStorage, []);
+  const { state } = useLocation();
+  useEffect(() => {
+    if (state?.focus) document.getElementById(state.focus)?.scrollIntoView({ block: 'start' });
+  }, [state]);
 
   return (
     <div className="form">

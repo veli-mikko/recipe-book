@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../i18n.jsx';
 import { deleteRecipe, getRecipe, onChange, saveRecipe } from '../lib/db.js';
 import { ingredientsFor, stepsFor } from '../lib/variations.js';
-import { safeHttpUrl } from '../lib/url.js';
+import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
 import { Lightbox, StoredImage } from '../components/images.jsx';
 
 export default function RecipeView() {
@@ -144,6 +144,12 @@ export default function RecipeView() {
         recipe.sourceUrl && (
           <p className="hint">
             {t('sourceUrl')}: {recipe.sourceUrl}
+            {safeHttpUrl(normaliseUrl(recipe.sourceUrl)) && (
+              <>
+                {' '}
+                <a href={safeHttpUrl(normaliseUrl(recipe.sourceUrl))} target="_blank" rel="noreferrer">🔗 {t('openSource')}</a>
+              </>
+            )}
           </p>
         )
       )}

@@ -7,13 +7,15 @@ your own, for free, on Cloudflare Workers. It takes about 10 minutes and you onl
 ## Steps
 
 1. Go to https://dash.cloudflare.com/sign-up and create a free account (email and password). Confirm your email.
-2. In the left menu choose **Compute (Workers)** → **Workers & Pages** (the name may differ slightly),
+2. If Cloudflare asks you to choose a **workers.dev subdomain**, pick any name (for example your name).
+   It becomes part of the helper's address.
+3. In the left menu choose **Compute (Workers)** → **Workers & Pages** (the name may differ slightly),
    then **Create** → **Create Worker** / **Start with Hello World**.
-3. Give it a name, for example `recipe-proxy`, and click **Deploy**.
-4. Click **Edit code**. Delete all the code you see, and paste in the full contents of
+4. Give it a name, for example `recipe-proxy`, and click **Deploy**.
+5. Click **Edit code**. Delete all the code you see, and paste in the full contents of
    [`worker.js`](worker.js) from this folder (open it, then use the "Copy raw file" button). Click **Deploy**.
-5. Copy the worker's address shown on the page, for example `https://recipe-proxy.yourname.workers.dev`.
-6. In the app, open **☰ Menu → Settings and backup → Link import helper server**, paste the address and tap **Save**.
+6. Copy the worker's address shown on the page, for example `https://recipe-proxy.yourname.workers.dev`.
+7. In the app, open **☰ Menu → Settings and backup → Link import helper server**, paste the address and tap **Save**.
 
 Test it: open **Import from link** in the app and paste the address of a recipe page.
 

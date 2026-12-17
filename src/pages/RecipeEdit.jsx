@@ -7,6 +7,13 @@ import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
 import IngredientEditor from '../components/IngredientEditor.jsx';
 import { PhotoField, ScreenshotsField } from '../components/images.jsx';
 
+/** A bare link is tidied up (https:// added); any other text, with or without a link in it, is kept as typed. */
+function tidySource(text) {
+  const t = text.trim();
+  const url = safeHttpUrl(normaliseUrl(t));
+  return url && !/\s/.test(t) ? url : t;
+}
+
 function Field({ label, hint, children }) {
   return (
     <label className="field">
@@ -133,7 +140,7 @@ export default function RecipeEdit() {
       ...recipe,
       title: recipe.title.trim(),
       // A web link is tidied up; other text (e.g. "Grandma's cookbook p. 12") is kept as it is.
-      sourceUrl: safeHttpUrl(normaliseUrl(recipe.sourceUrl)) || recipe.sourceUrl.trim(),
+      sourceUrl: tidySource(recipe.sourceUrl),
       tags: [...new Set(tagsText.split(',').map((s) => s.trim().toLowerCase().replace(/^#/, '')).filter(Boolean))],
       ingredients: clean(recipe.ingredients),
       variations: recipe.variations
