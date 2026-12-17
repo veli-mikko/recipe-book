@@ -13,7 +13,7 @@ export async function buildBackup() {
 export async function downloadBackup() {
   const data = await buildBackup();
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-  const name = `recipe-book-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `kokkivihko-backup-${new Date().toISOString().slice(0, 10)}.json`;
   const file = new File([blob], name, { type: 'application/json' });
   // On phones, offer the share sheet (save to Files, Drive, email…) when available.
   if (navigator.canShare?.({ files: [file] })) {
