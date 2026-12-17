@@ -17,7 +17,8 @@ A personal recipe collection that works on your phone like an app (a PWA, "progr
 
 ## Where is my data?
 
-Everything is stored **only on your device**, in the browser's storage (IndexedDB). Nothing is uploaded.
+Everything is stored **only on your device**, in the browser's storage (IndexedDB). Your recipes and pictures
+are never uploaded. The only thing that leaves the device is the address of a page you import from a link (see below).
 Use **Menu → Settings and backup → Save a backup** regularly. The backup file contains all recipes and
 pictures, and **Restore from a backup** brings them back, also on a new phone.
 
@@ -31,7 +32,10 @@ pictures, and **Restore from a backup** brings them back, also on a new phone.
 
 The app reads the recipe data that most recipe sites publish for search engines (schema.org "Recipe").
 Browsers do not let one website read another directly, so the page is fetched through a helper server.
-Public helpers are used by default; see [`proxy/README.md`](proxy/README.md) to run your own free one.
+Public helpers are used by default (corsproxy.io, allorigins.win, codetabs.com). They see the address of the page
+and your IP address, nothing else. See [`proxy/README.md`](proxy/README.md) to run your own free one instead.
+
+Imported recipes are for personal use. The app keeps the link to the original page with each recipe.
 
 ## For developers
 

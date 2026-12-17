@@ -13,9 +13,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Recipe Book',
-        short_name: 'Recipes',
-        description: 'Your own recipe collection',
+        name: 'Reseptikirja · Recipe Book',
+        short_name: 'Reseptit',
+        description: 'Oma reseptikokoelma · Your own recipe collection',
         lang: 'fi',
         start_url: base,
         scope: base,

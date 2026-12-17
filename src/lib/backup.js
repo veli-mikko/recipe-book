@@ -1,5 +1,5 @@
 // Saves everything (recipes and pictures) into one file, and restores from it.
-import { listRecipes, allImages, saveRecipe, putImageWithId } from './db.js';
+import { listRecipes, allImages, saveRecipe, putImageWithId, normaliseRecipe } from './db.js';
 import { blobToDataUrl, dataUrlToBlob } from './images.js';
 
 export async function buildBackup() {
@@ -35,9 +35,12 @@ export async function downloadBackup() {
 export async function restoreBackup(file) {
   const data = JSON.parse(await file.text());
   if (data?.app !== 'recipe-book' || !Array.isArray(data.recipes)) throw new Error('not a backup');
-  for (const img of data.images ?? []) {
-    await putImageWithId(img.id, await dataUrlToBlob(img.dataUrl));
+  const recipes = data.recipes.filter((r) => r && typeof r === 'object').map(normaliseRecipe);
+  for (const img of Array.isArray(data.images) ? data.images : []) {
+    if (typeof img?.id === 'string' && /^data:image\//.test(img?.dataUrl ?? '')) {
+      await putImageWithId(img.id, await dataUrlToBlob(img.dataUrl));
+    }
   }
-  for (const r of data.recipes) await saveRecipe(r);
-  return data.recipes.length;
+  for (const r of recipes) await saveRecipe(r);
+  return recipes.length;
 }

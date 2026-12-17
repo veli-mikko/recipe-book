@@ -11,4 +11,6 @@ or stop working. If that happens, you can run your own for free on Cloudflare:
 5. In the app, open **Menu → Settings and backup → Link import helper server**, and enter
    `https://recipe-proxy.yourname.workers.dev/?url={url}` on the first line. Save.
 
-The helper only accepts requests from the app's own address, so others cannot use it.
+The helper only answers requests that come from the app's own address. This stops other websites from using it,
+but it is not a lock: someone who knows the worker address could still fake those headers. Cloudflare's free plan
+has a daily request limit, so misuse cannot cost you money. Do not share the worker address.

@@ -56,8 +56,8 @@ export default function IngredientEditor({ value, onChange }) {
               ⇄ <span className="small">{t('substitution')}</span>
             </button>
             <span className="spacer" />
-            <button type="button" className="icon-btn" aria-label="up" onClick={() => move(idx, -1)}>↑</button>
-            <button type="button" className="icon-btn" aria-label="down" onClick={() => move(idx, 1)}>↓</button>
+            <button type="button" className="icon-btn" aria-label={t('moveUp')} onClick={() => move(idx, -1)}>↑</button>
+            <button type="button" className="icon-btn" aria-label={t('moveDown')} onClick={() => move(idx, 1)}>↓</button>
             <button type="button" className="icon-btn danger" aria-label={t('remove')} onClick={() => remove(ing.id)}>✕</button>
           </div>
         </div>

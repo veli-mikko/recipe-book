@@ -10,6 +10,13 @@ export default {
       'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
     };
+    // Only answer requests made by the app's own pages. This stops casual misuse by other websites;
+    // it is not a password, because a determined person can fake these headers.
+    const origin = request.headers.get('Origin') ?? '';
+    const referer = request.headers.get('Referer') ?? '';
+    if (origin !== ALLOWED_ORIGIN && !referer.startsWith(`${ALLOWED_ORIGIN}/`)) {
+      return new Response('Forbidden', { status: 403 });
+    }
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
 
     const target = new URL(request.url).searchParams.get('url');
