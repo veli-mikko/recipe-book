@@ -130,6 +130,7 @@ input.search:not([type='checkbox']) {
 .field { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .label { font-weight: 600; font-size: 0.95rem; }
 .hint { color: var(--muted); font-size: 0.86rem; margin: 2px 0; }
+.helper-status { font-weight: 600; font-size: 0.92rem; margin: 6px 0; }
 input:not([type='checkbox']), textarea, select {
   width: 100%; padding: 11px 12px; font: inherit; font-size: 1rem; border-radius: 10px; border: 1px solid var(--line);
   background: var(--surface); color: var(--text);
