@@ -6,6 +6,7 @@ import { relativeDay } from '../lib/time.js';
 import { ingredientsFor, stepsFor } from '../lib/variations.js';
 import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
 import { Lightbox, StoredImage } from '../components/images.jsx';
+import ShoppingListDialog from '../components/ShoppingListDialog.jsx';
 
 // The recipe opened most recently in this app session, so that returning to it soon after
 // (e.g. from the edit page) is not counted as a new opening.
@@ -21,6 +22,7 @@ export default function RecipeView() {
   const [zoomId, setZoomId] = useState(null);
   // When this recipe was opened before this visit (shown on the page).
   const [prevOpened, setPrevOpened] = useState(null);
+  const [shopping, setShopping] = useState(false);
 
   useEffect(() => {
     const load = () => getRecipe(id).then((r) => setRecipe(r ?? null));
@@ -130,6 +132,9 @@ export default function RecipeView() {
               </li>
             ))}
           </ul>
+          <button type="button" className="btn shop-btn" onClick={() => setShopping(true)}>
+            🛒 {t('addToShoppingList')}
+          </button>
         </section>
       )}
 
@@ -198,6 +203,13 @@ export default function RecipeView() {
         </button>
       </div>
 
+      {shopping && (
+        <ShoppingListDialog
+          heading={[recipe.title || t('untitled'), variation?.name].filter(Boolean).join(' · ')}
+          ingredients={ingredients}
+          onClose={() => setShopping(false)}
+        />
+      )}
       {zoomId && <Lightbox id={zoomId} closeLabel={t('close')} onClose={() => setZoomId(null)} />}
     </article>
   );
