@@ -83,7 +83,10 @@ export default function Settings() {
 
       <section className="panel" id="link-helper">
         <h2>{t('linkHelper')}</h2>
-        <p className="hint">{t('linkHelperHint')}</p>
+        <p className="hint">
+          {t('linkHelperHint')}
+          {!customHelper && ` ${t('helperDefaultHint')}`}
+        </p>
         <p className="helper-status">{customHelper ? t('helperInUseCustom') : t('helperInUseDefault')}</p>
         {!helperOpen ? (
           <div className="row">
@@ -101,7 +104,7 @@ export default function Settings() {
               autoCorrect="off"
               spellCheck={false}
               aria-label={t('helperChange')}
-              placeholder="https://….workers.dev"
+              placeholder="https://example.workers.dev"
               value={helper}
               onChange={(e) => {
                 setHelperText(e.target.value);
