@@ -3,6 +3,17 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { useRecipes } from '../lib/useRecipes.js';
 import { StoredImage } from '../components/images.jsx';
+import { relativeDay } from '../lib/time.js';
+
+// The list arrives in A to Z order; the sort is stable, so recipes opened at the same time
+// (or never) stay A to Z among themselves.
+const SORTS = {
+  title: null,
+  // Recently opened first; never-opened recipes last.
+  recent: (a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0),
+  // Longest since opened first, for rotating recipes; never-opened recipes come first.
+  oldest: (a, b) => (a.lastOpenedAt ?? 0) - (b.lastOpenedAt ?? 0),
+};
 
 function matches(r, q) {
   if (!q) return true;
@@ -19,11 +30,15 @@ function matches(r, q) {
 }
 
 export default function RecipeList() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const recipes = useRecipes();
   const [query, setQuery] = useState(() => sessionStorage.getItem('q') ?? '');
   const [tag, setTag] = useState(() => sessionStorage.getItem('tag') ?? '');
   const [favOnly, setFavOnly] = useState(() => sessionStorage.getItem('fav') === '1');
+  const [sort, setSort] = useState(() => {
+    const saved = localStorage.getItem('sort');
+    return Object.hasOwn(SORTS, saved ?? '') ? saved : 'title';
+  });
 
   const remember = (k, v) => sessionStorage.setItem(k, v);
   const allTags = useMemo(
@@ -33,6 +48,7 @@ export default function RecipeList() {
   const shown = (recipes ?? []).filter(
     (r) => matches(r, query) && (!tag || r.tags?.includes(tag)) && (!favOnly || r.favourite),
   );
+  if (SORTS[sort]) shown.sort(SORTS[sort]);
 
   return (
     <>
@@ -82,6 +98,23 @@ export default function RecipeList() {
         ))}
       </div>
 
+      {recipes?.length > 1 && (
+        <label className="sort-row">
+          <span>{t('sortBy')}</span>
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              localStorage.setItem('sort', e.target.value);
+            }}
+          >
+            <option value="title">{t('sortTitle')}</option>
+            <option value="recent">{t('sortRecent')}</option>
+            <option value="oldest">{t('sortOldest')}</option>
+          </select>
+        </label>
+      )}
+
       {recipes && recipes.length === 0 && <p className="empty">{t('noRecipes')}</p>}
       {recipes && recipes.length > 0 && shown.length === 0 && <p className="empty">{t('noMatches')}</p>}
 
@@ -103,6 +136,9 @@ export default function RecipeList() {
                     </div>
                   )}
                   {r.tags?.length > 0 && <div className="card-tags">{r.tags.map((x) => `#${x}`).join(' ')}</div>}
+                  <div className="card-sub">
+                    🕒 {r.lastOpenedAt ? t('lastOpened', relativeDay(r.lastOpenedAt, lang)) : t('notOpenedYet')}
+                  </div>
                 </div>
               </Link>
             </li>
