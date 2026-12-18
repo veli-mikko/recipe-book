@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { downloadBackup, restoreBackup } from '../lib/backup.js';
-import { getHelper, setHelper } from '../lib/importRecipe.js';
+import { DEFAULT_HELPER, getHelper, setHelper } from '../lib/importRecipe.js';
 import { formatBytes } from '../lib/images.js';
 import { FileButton } from '../components/images.jsx';
 
@@ -12,7 +12,11 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [estimate, setEstimate] = useState(null);
   const [persisted, setPersisted] = useState(null);
-  const [helper, setHelperText] = useState(() => getHelper().replace('/?url={url}', ''));
+  // The built-in helper address is never shown on screen; the field shows only an address the user typed.
+  const shownHelper = (tpl) => (tpl === DEFAULT_HELPER ? '' : tpl.replace('/?url={url}', ''));
+  const [helper, setHelperText] = useState(() => shownHelper(getHelper()));
+  const [customHelper, setCustomHelper] = useState(() => getHelper() !== DEFAULT_HELPER);
+  const [helperOpen, setHelperOpen] = useState(customHelper);
   const [proxySaved, setProxySaved] = useState(false);
 
   const refreshStorage = () => {
@@ -80,33 +84,48 @@ export default function Settings() {
       <section className="panel" id="link-helper">
         <h2>{t('linkHelper')}</h2>
         <p className="hint">{t('linkHelperHint')}</p>
-        <input
-          type="text"
-          inputMode="url"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="https://recipe-proxy.….workers.dev"
-          value={helper}
-          onChange={(e) => {
-            setHelperText(e.target.value);
-            setProxySaved(false);
-          }}
-        />
-        <div className="row">
-          <button
-            className="btn"
-            onClick={() => {
-              setHelperText(setHelper(helper).replace('/?url={url}', ''));
-              setProxySaved(true);
-            }}
-          >
-            {proxySaved ? `✓ ${t('saved')}` : t('save')}
-          </button>
-          <a className="btn btn-ghost" href="https://github.com/veli-mikko/recipe-book/blob/main/proxy/README.md" target="_blank" rel="noreferrer">
-            {t('helperGuide')}
-          </a>
-        </div>
+        <p className="helper-status">{customHelper ? t('helperInUseCustom') : t('helperInUseDefault')}</p>
+        {!helperOpen ? (
+          <div className="row">
+            <button className="btn btn-ghost" onClick={() => setHelperOpen(true)}>
+              {t('helperChange')}
+            </button>
+          </div>
+        ) : (
+          <>
+            <p className="hint">{t('helperCustomHint')}</p>
+            <input
+              type="text"
+              inputMode="url"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-label={t('helperChange')}
+              placeholder="https://….workers.dev"
+              value={helper}
+              onChange={(e) => {
+                setHelperText(e.target.value);
+                setProxySaved(false);
+              }}
+            />
+            <div className="row">
+              <button
+                className="btn"
+                onClick={() => {
+                  const tpl = setHelper(helper);
+                  setHelperText(shownHelper(tpl));
+                  setCustomHelper(tpl !== DEFAULT_HELPER);
+                  setProxySaved(true);
+                }}
+              >
+                {proxySaved ? `✓ ${t('saved')}` : t('save')}
+              </button>
+              <a className="btn btn-ghost" href="https://github.com/veli-mikko/recipe-book/blob/main/proxy/README.md" target="_blank" rel="noreferrer">
+                {t('helperGuide')}
+              </a>
+            </div>
+          </>
+        )}
       </section>
     </div>
   );
