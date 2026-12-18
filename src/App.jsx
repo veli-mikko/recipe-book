@@ -8,6 +8,7 @@ import RecipeView from './pages/RecipeView.jsx';
 import ImportLink from './pages/ImportLink.jsx';
 import Settings from './pages/Settings.jsx';
 import Welcome from './pages/Welcome.jsx';
+import { tourText } from './tourText.js';
 import { markWelcomeSeen, welcomeSeen, welcomeText } from './welcomeText.js';
 import Logo from './components/Logo.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
@@ -39,7 +40,7 @@ export default function App() {
     <>
       <header className="topbar">
         <Link to="/" className="brand"><Logo />{t('appName')}</Link>
-        <button className="menu-btn" aria-label={t('menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰</button>
+        <button className="menu-btn" data-tour="menu" aria-label={t('menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰</button>
       </header>
 
       {menuOpen && (
@@ -53,6 +54,7 @@ export default function App() {
             <Link to="/new" className="sheet-link">➕ {t('addRecipe')}</Link>
             <Link to="/import" className="sheet-link">🔗 {t('importLink')}</Link>
             <Link to="/settings" className="sheet-link">⚙️ {t('settings')}</Link>
+            <Link to="/" state={{ tour: true }} className="sheet-link">🧭 {(tourText[lang] ?? tourText.en).menuLink}</Link>
             <Link to="/welcome" className="sheet-link">ℹ️ {(welcomeText[lang] ?? welcomeText.en).menuLink}</Link>
             <div className="sheet-section">
               <div className="label">🌐 {t('language')}</div>
