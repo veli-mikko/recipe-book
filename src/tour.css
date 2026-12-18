@@ -1,0 +1,56 @@
+/* Spotlight tour: driver.js popover in the app's own colours, light and dark. */
+.driver-popover.tour-popover {
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 18px 18px 14px;
+  min-width: 0;
+  width: min(320px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.3);
+}
+.tour-popover .driver-popover-title { font-size: 1.1rem; font-weight: 700; color: var(--brand); padding-right: 0; }
+.tour-popover .driver-popover-description { font-size: 0.98rem; line-height: 1.5; color: var(--text); }
+.tour-popover .driver-popover-progress-text { color: var(--muted); font-size: 0.85rem; }
+.tour-popover .driver-popover-footer { flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.tour-popover .driver-popover-navigation-btns { gap: 6px; }
+.tour-popover .driver-popover-navigation-btns button + button { margin: 0; }
+.tour-popover .driver-popover-footer-btn,
+.tour-popover .tour-skip {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  text-shadow: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+.tour-popover .driver-popover-next-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.tour-popover .driver-popover-footer-btn:hover,
+.tour-popover .driver-popover-footer-btn:focus-visible { background: var(--accent-soft); color: var(--text); }
+.tour-popover .driver-popover-next-btn:hover,
+.tour-popover .driver-popover-next-btn:focus-visible { background: var(--accent); color: var(--on-accent); filter: brightness(1.1); }
+.tour-popover .tour-skip {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 8px 6px;
+  color: var(--muted);
+  text-decoration: underline;
+}
+.tour-popover .tour-skip:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
+.tour-popover .driver-popover-arrow-side-bottom { border-bottom-color: var(--surface); }
+.tour-popover .driver-popover-arrow-side-top { border-top-color: var(--surface); }
+.tour-popover .driver-popover-arrow-side-left { border-left-color: var(--surface); }
+.tour-popover .driver-popover-arrow-side-right { border-right-color: var(--surface); }

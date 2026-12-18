@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LANGS, useI18n } from '../i18n.jsx';
 import { markWelcomeSeen, welcomeText } from '../welcomeText.js';
+import { setTourPending } from '../tourText.js';
 import './welcome.css';
 
 // Shown automatically the first time the app is opened (firstRun), and later from the menu.
@@ -14,6 +15,8 @@ export default function Welcome({ firstRun = false, onDone }) {
   // to the app), so nothing is lost. replace: true keeps the phone's Back button tidy.
   const finish = (to, state) => {
     markWelcomeSeen();
+    // A new user gets the quick spotlight tour the next time the recipe list is shown.
+    if (firstRun) setTourPending(true);
     onDone?.();
     if (to) navigate(to, { replace: !state || pathname === to, state });
   };

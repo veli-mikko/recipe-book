@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { useRecipes } from '../lib/useRecipes.js';
 import { StoredImage } from '../components/images.jsx';
 import { relativeDay } from '../lib/time.js';
+import { setTourPending, tourPending } from '../tourText.js';
+import { startTour, stopTour } from '../lib/tour.js';
 
 // The list arrives in A to Z order; the sort is stable, so recipes opened at the same time
 // (or never) stay A to Z among themselves.
@@ -40,6 +42,28 @@ export default function RecipeList() {
     return Object.hasOwn(SORTS, saved ?? '') ? saved : 'title';
   });
 
+  // Spotlight tour: starts once for a new user after the welcome page, or when chosen
+  // from the menu. Waits until the recipes have loaded so the list is in place.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const wantTour = location.state?.tour;
+  const loaded = recipes !== null;
+  const tourTimer = useRef();
+  useEffect(() => {
+    if (!loaded || !(wantTour || tourPending())) return;
+    setTourPending(false);
+    // Clear the request so the phone's Back button does not start the tour again.
+    if (wantTour) navigate('/', { replace: true, state: null });
+    clearTimeout(tourTimer.current);
+    tourTimer.current = setTimeout(() => startTour(lang), 350);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, wantTour, location.key]);
+  // Leaving the list (for example by tapping a recipe) ends the tour.
+  useEffect(() => () => {
+    clearTimeout(tourTimer.current);
+    stopTour();
+  }, []);
+
   const remember = (k, v) => sessionStorage.setItem(k, v);
   const allTags = useMemo(
     () => [...new Set((recipes ?? []).flatMap((r) => r.tags ?? []))].sort((a, b) => a.localeCompare(b)),
@@ -52,6 +76,7 @@ export default function RecipeList() {
 
   return (
     <>
+      <div data-tour="search">
       <input
         type="search"
         className="search"
@@ -97,9 +122,10 @@ export default function RecipeList() {
           </button>
         ))}
       </div>
+      </div>
 
       {recipes?.length > 1 && (
-        <label className="sort-row">
+        <label className="sort-row" data-tour="sort">
           <span>{t('sortBy')}</span>
           <select
             value={sort}
@@ -119,11 +145,11 @@ export default function RecipeList() {
       {recipes && recipes.length > 0 && shown.length === 0 && <p className="empty">{t('noMatches')}</p>}
 
       <ul className="cards">
-        {shown.map((r) => {
+        {shown.map((r, i) => {
           const thumb = r.dishPhotoId ?? r.variations?.find((v) => v.dishPhotoId)?.dishPhotoId ?? r.screenshotIds?.[0];
           return (
             <li key={r.id}>
-              <Link to={`/r/${r.id}`} className="card">
+              <Link to={`/r/${r.id}`} className="card" data-tour={i === 0 ? 'recipe' : undefined}>
                 {thumb ? <StoredImage id={thumb} className="card-img" /> : <div className="card-img card-img-empty">🍽️</div>}
                 <div className="card-body">
                   <div className="card-title">
@@ -146,7 +172,7 @@ export default function RecipeList() {
         })}
       </ul>
 
-      <Link to="/new" className="fab" aria-label={t('addRecipe')}>+</Link>
+      <Link to="/new" className="fab" data-tour="add" aria-label={t('addRecipe')}>+</Link>
     </>
   );
 }
