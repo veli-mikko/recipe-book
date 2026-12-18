@@ -51,11 +51,15 @@ export default function RecipeList() {
   const tourTimer = useRef();
   useEffect(() => {
     if (!loaded || !(wantTour || tourPending())) return;
-    setTourPending(false);
     // Clear the request so the phone's Back button does not start the tour again.
     if (wantTour) navigate('/', { replace: true, state: null });
     clearTimeout(tourTimer.current);
-    tourTimer.current = setTimeout(() => startTour(lang), 350);
+    // The flag is cleared only when the tour really starts: the list can be drawn for a
+    // moment on the way to another page (for example "Go to backup" on the welcome page).
+    tourTimer.current = setTimeout(() => {
+      setTourPending(false);
+      startTour(lang);
+    }, 350);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, wantTour, location.key]);
   // Leaving the list (for example by tapping a recipe) ends the tour.

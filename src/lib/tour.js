@@ -19,6 +19,8 @@ export function startTour(lang) {
     doneBtnText: w.done,
     showButtons: ['next', 'previous'],
     allowClose: true,
+    // A stray tap on the dark area does not end the tour; Skip and Done do.
+    overlayClickBehavior: 'none',
     // The highlighted button cannot be tapped during the tour, so the tour is not left half-open.
     disableActiveInteraction: true,
     stagePadding: 6,
