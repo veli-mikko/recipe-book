@@ -5,6 +5,7 @@ import { deleteRecipe, getRecipe, onChange, saveRecipe } from '../lib/db.js';
 import { ingredientsFor, stepsFor } from '../lib/variations.js';
 import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
 import { Lightbox, StoredImage } from '../components/images.jsx';
+import ShoppingListDialog from '../components/ShoppingListDialog.jsx';
 
 export default function RecipeView() {
   const { t } = useI18n();
@@ -13,6 +14,7 @@ export default function RecipeView() {
   const [params, setParams] = useSearchParams();
   const [recipe, setRecipe] = useState(undefined);
   const [zoomId, setZoomId] = useState(null);
+  const [shopping, setShopping] = useState(false);
 
   useEffect(() => {
     const load = () => getRecipe(id).then((r) => setRecipe(r ?? null));
@@ -101,6 +103,9 @@ export default function RecipeView() {
               </li>
             ))}
           </ul>
+          <button type="button" className="btn shop-btn" onClick={() => setShopping(true)}>
+            🛒 {t('addToShoppingList')}
+          </button>
         </section>
       )}
 
@@ -169,6 +174,13 @@ export default function RecipeView() {
         </button>
       </div>
 
+      {shopping && (
+        <ShoppingListDialog
+          heading={[recipe.title || t('untitled'), variation?.name].filter(Boolean).join(' · ')}
+          ingredients={ingredients}
+          onClose={() => setShopping(false)}
+        />
+      )}
       {zoomId && <Lightbox id={zoomId} closeLabel={t('close')} onClose={() => setZoomId(null)} />}
     </article>
   );
