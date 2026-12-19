@@ -1,6 +1,7 @@
 // All data is stored in the browser's IndexedDB, on this device only.
 import { openDB } from 'idb';
 import { newId } from './id.js';
+import { markDataChanged } from './backupReminder.js';
 
 const DB_NAME = 'recipe-book';
 let dbPromise;
@@ -93,6 +94,7 @@ export async function getRecipe(id) {
 export async function saveRecipe(recipe) {
   const r = { ...recipe, updatedAt: Date.now() };
   await (await db()).put('recipes', r);
+  markDataChanged();
   notify();
   return r;
 }
@@ -132,6 +134,7 @@ export async function deleteRecipe(id) {
   if (r) for (const imgId of imageIdsOf(r)) tx.objectStore('images').delete(imgId);
   tx.objectStore('recipes').delete(id);
   await tx.done;
+  markDataChanged();
   notify();
 }
 

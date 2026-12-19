@@ -7,6 +7,7 @@ import { relativeDay } from '../lib/time.js';
 import { setTourPending, tourPending } from '../tourText.js';
 import { startTour, stopTour } from '../lib/tour.js';
 import ClipboardOffer from '../components/ClipboardOffer.jsx';
+import BackupReminder, { useBackupReminderDue } from '../components/BackupReminder.jsx';
 
 // The list arrives in A to Z order; the sort is stable, so recipes opened at the same time
 // (or never) stay A to Z among themselves.
@@ -69,6 +70,8 @@ export default function RecipeList() {
     stopTour();
   }, []);
 
+  const backupDue = useBackupReminderDue(recipes?.length);
+
   const remember = (k, v) => sessionStorage.setItem(k, v);
   const allTags = useMemo(
     () => [...new Set((recipes ?? []).flatMap((r) => r.tags ?? []))].sort((a, b) => a.localeCompare(b)),
@@ -81,7 +84,9 @@ export default function RecipeList() {
 
   return (
     <>
-      <ClipboardOffer hold={!!wantTour} />
+      {/* One bar at a time: while a backup is due, the reminder replaces the "Paste link" bar. */}
+      <ClipboardOffer hold={!!wantTour || backupDue} />
+      <BackupReminder recipeCount={recipes?.length} hold={!!wantTour} />
       <div data-tour="search">
       <input
         type="search"

@@ -2,12 +2,17 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
 import { downloadBackup, restoreBackup } from '../lib/backup.js';
+import { REMIND_CHOICES, lastBackupAt, onBackupStateChange, remindDays, setRemindDays } from '../lib/backupReminder.js';
+import { relativeDay } from '../lib/time.js';
 import { DEFAULT_HELPER, getHelper, setHelper } from '../lib/importRecipe.js';
 import { formatBytes } from '../lib/images.js';
 import { FileButton } from '../components/images.jsx';
 
 export default function Settings() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const [, setTick] = useState(0);
+  useEffect(() => onBackupStateChange(() => setTick((n) => n + 1)), []);
+  const last = lastBackupAt();
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [estimate, setEstimate] = useState(null);
@@ -36,6 +41,9 @@ export default function Settings() {
       <section className="panel" id="backup">
         <h2>{t('backup')}</h2>
         <p className="hint">{t('backupHint')}</p>
+        <p className="helper-status">
+          {last ? t('backupLast', relativeDay(last, lang), new Date(last).toLocaleDateString(lang)) : t('backupNone')}
+        </p>
         <div className="row">
           <button
             className="btn btn-primary"
@@ -68,6 +76,16 @@ export default function Settings() {
           </FileButton>
         </div>
         {msg && <p className="notice">{msg}</p>}
+        <p className="hint">{t('backupWhereHint')}</p>
+        <label className="field">
+          <span>{t('backupRemind')}</span>
+          <select value={remindDays()} onChange={(e) => setRemindDays(Number(e.target.value))}>
+            {REMIND_CHOICES.map((d) => (
+              <option key={d} value={d}>{d ? t('remindEvery', d) : t('remindNever')}</option>
+            ))}
+          </select>
+        </label>
+        <p className="hint">{t('backupRemindHint')}</p>
       </section>
 
       <section className="panel">
