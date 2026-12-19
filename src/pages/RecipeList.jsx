@@ -6,6 +6,7 @@ import { StoredImage } from '../components/images.jsx';
 import { relativeDay } from '../lib/time.js';
 import { setTourPending, tourPending } from '../tourText.js';
 import { startTour, stopTour } from '../lib/tour.js';
+import ClipboardOffer from '../components/ClipboardOffer.jsx';
 
 // The list arrives in A to Z order; the sort is stable, so recipes opened at the same time
 // (or never) stay A to Z among themselves.
@@ -80,6 +81,7 @@ export default function RecipeList() {
 
   return (
     <>
+      <ClipboardOffer hold={!!wantTour} />
       <div data-tour="search">
       <input
         type="search"
