@@ -1,6 +1,7 @@
 // Saves everything (recipes and pictures) into one file, and restores from it.
 import { listRecipes, allImages, saveRecipe, putImageWithId, normaliseRecipe } from './db.js';
 import { blobToDataUrl, dataUrlToBlob } from './images.js';
+import { markBackupSaved } from './backupReminder.js';
 
 export async function buildBackup() {
   const recipes = await listRecipes();
@@ -10,6 +11,10 @@ export async function buildBackup() {
   return { app: 'recipe-book', version: 1, exportedAt: new Date().toISOString(), recipes, images };
 }
 
+/**
+ * Saves the backup file. Returns true when it was saved or shared, false when the user cancelled
+ * the phone's share menu. A successful save is remembered for the backup reminder.
+ */
 export async function downloadBackup() {
   const data = await buildBackup();
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
@@ -19,9 +24,10 @@ export async function downloadBackup() {
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
-      return;
+      markBackupSaved();
+      return true;
     } catch (e) {
-      if (e?.name === 'AbortError') return;
+      if (e?.name === 'AbortError') return false;
     }
   }
   const a = document.createElement('a');
@@ -29,6 +35,9 @@ export async function downloadBackup() {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  // A plain download cannot report whether the file was kept; the browser saves it by itself.
+  markBackupSaved();
+  return true;
 }
 
 /** Adds the backup's recipes; a recipe with the same id is replaced by the backup's copy. */
