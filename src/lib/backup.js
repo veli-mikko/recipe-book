@@ -1,7 +1,7 @@
 // Saves everything (recipes and pictures) into one file, and restores from it.
 import { listRecipes, allImages, saveRecipe, putImageWithId, normaliseRecipe } from './db.js';
 import { blobToDataUrl, dataUrlToBlob } from './images.js';
-import { changedSince, markBackupSaved, setChangedSince } from './backupReminder.js';
+import { markBackupSaved } from './backupReminder.js';
 
 export async function buildBackup() {
   const recipes = await listRecipes();
@@ -49,9 +49,8 @@ export async function downloadBackup() {
 export async function restoreBackup(file) {
   const data = JSON.parse(await file.text());
   // Restoring onto an empty device adds nothing that is not already in the backup file,
-  // so it does not start the backup reminder.
+  // so that file counts as the latest backup (dated when it was made).
   const wasEmpty = (await listRecipes()).length === 0;
-  const changedBefore = changedSince();
   if (data?.app !== 'recipe-book' || !Array.isArray(data.recipes)) throw new Error('not a backup');
   const recipes = data.recipes.filter((r) => r && typeof r === 'object').map(normaliseRecipe);
   for (const img of Array.isArray(data.images) ? data.images : []) {
@@ -60,6 +59,9 @@ export async function restoreBackup(file) {
     }
   }
   for (const r of recipes) await saveRecipe(r);
-  if (wasEmpty) setChangedSince(changedBefore);
+  if (wasEmpty) {
+    const made = Date.parse(data.exportedAt);
+    markBackupSaved(Number.isFinite(made) && made > 0 ? Math.min(made, Date.now()) : Date.now());
+  }
   return recipes.length;
 }

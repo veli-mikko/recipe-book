@@ -103,6 +103,10 @@ describe('restoring a backup', () => {
     const file = { text: async () => JSON.stringify({ app: 'recipe-book', recipes: [{ id: 'x1', title: 'Soup' }], images: [] }) };
     expect(await restoreBackup(file)).toBe(1);
     expect(changedSince()).toBeNull();
+    // Opening the list afterwards must not start the reminder either.
+    startTracking(1);
+    expect(changedSince()).toBeNull();
+    expect(lastBackupAt()).not.toBeNull();
     // Restoring onto a device that already has recipes mixes the two, so it counts as a change.
     expect(await restoreBackup({ text: async () => JSON.stringify({ app: 'recipe-book', recipes: [{ id: 'x2', title: 'Pie' }] }) })).toBe(1);
     expect(changedSince()).not.toBeNull();
