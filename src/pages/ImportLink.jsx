@@ -5,7 +5,7 @@ import { emptyRecipe, listRecipes, putImage } from '../lib/db.js';
 import { fetchViaProxies, importFromUrl } from '../lib/importRecipe.js';
 import { shrinkPhoto } from '../lib/images.js';
 import { normaliseUrl } from '../lib/url.js';
-import { linkFromText, markLinkSeen, readClipboardText, recipeWithLink } from '../lib/clipboard.js';
+import { canReadClipboard, linkFromText, markLinkSeen, readClipboardText, recipeWithLink } from '../lib/clipboard.js';
 
 export default function ImportLink() {
   const { t } = useI18n();
@@ -20,6 +20,7 @@ export default function ImportLink() {
 
   // "Paste and import": reads the copied link and starts the import straight away.
   const pasteAndImport = async () => {
+    if (busy) return;
     let text;
     try {
       // Must be the first thing after the tap, or iPhone refuses.
@@ -38,7 +39,14 @@ export default function ImportLink() {
     setPasteMsg('');
     setUrl(u);
     markLinkSeen(u);
-    const found = recipeWithLink(await listRecipes(), u);
+    setBusy(true); // a second quick tap does not start a second import
+    let found = null;
+    try {
+      found = recipeWithLink(await listRecipes(), u);
+    } catch {
+      /* if the list cannot be read, just import */
+    }
+    setBusy(false);
     if (found) setExisting(found);
     else run(u);
   };
@@ -100,9 +108,11 @@ export default function ImportLink() {
     >
       <h1>{t('importTitle')}</h1>
       <p className="hint">{t('importHint')}</p>
-      <button type="button" className="btn btn-primary paste-btn" disabled={busy} onClick={pasteAndImport}>
-        📋 {t('pasteAndImport')}
-      </button>
+      {canReadClipboard() && (
+        <button type="button" className="btn btn-primary paste-btn" disabled={busy} onClick={pasteAndImport}>
+          📋 {t('pasteAndImport')}
+        </button>
+      )}
       {pasteMsg && <p className="notice">{pasteMsg}</p>}
       {existing && (
         <div className="notice">
@@ -127,7 +137,7 @@ export default function ImportLink() {
         onChange={(e) => setUrl(e.target.value)}
       />
       <div className="row">
-        <button className="btn" disabled={busy || !url.trim()}>
+        <button className={canReadClipboard() ? 'btn' : 'btn btn-primary'} disabled={busy || !url.trim()}>
           {busy ? t('fetching') : t('fetch')}
         </button>
       </div>

@@ -12,7 +12,8 @@ const SEEN_MAX = 20;
 
 /** 'granted' when the app may read the clipboard without a tap, otherwise 'prompt', 'denied' or 'unsupported'. */
 export async function clipboardPermission() {
-  if (!navigator.clipboard?.readText) return 'unsupported';
+  // 'unavailable': this browser cannot paste at all, so no paste button is offered.
+  if (!canReadClipboard()) return 'unavailable';
   try {
     const status = await navigator.permissions.query({ name: 'clipboard-read' });
     return status.state;
@@ -20,6 +21,11 @@ export async function clipboardPermission() {
     // Safari and Firefox cannot be asked in advance; they ask on each tap instead.
     return 'unsupported';
   }
+}
+
+/** False in browsers that cannot read the clipboard at all (old browsers, pages not on https). */
+export function canReadClipboard() {
+  return typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
 }
 
 /** Reads the copied text. Rejects if the browser or the user does not allow it. */
@@ -36,7 +42,12 @@ export async function readClipboardText() {
 export function linkFromText(text, { strict = false } = {}) {
   const s = (text ?? '').trim();
   if (!s || s.length > 4000) return '';
-  if (strict && !/https?:\/\//i.test(s)) return '';
+  if (!/https?:\/\//i.test(s)) {
+    if (strict) return '';
+    // Without http(s)://, accept only something that clearly looks like a web page address,
+    // e.g. "www.valio.fi" or "valio.fi/reseptit/pizza", not "notes.txt".
+    if (!/(^|\s)(www\.\S+|([\w-]+\.)+[a-z]{2,}\/\S*)/i.test(s)) return '';
+  }
   return safeHttpUrl(normaliseUrl(s));
 }
 

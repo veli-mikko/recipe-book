@@ -126,6 +126,7 @@ export const dict = {
     clipImportAgain: 'Tuo silti uudelleen',
     clipNoLink: 'Kopioimassasi tekstissä ei ollut linkkiä. Kopioi ensin reseptisivun linkki (Jaa → Kopioi).',
     clipDenied: 'Puhelin ei antanut lukea kopioitua tekstiä. Voit liittää linkin itse: paina osoitekenttää pitkään ja valitse Liitä.',
+    clipDeniedList: 'Puhelin ei antanut lukea kopioitua tekstiä. Voit liittää linkin itse: valitse valikosta 🔗 Tuo linkistä, paina osoitekenttää pitkään ja valitse Liitä.',
     clipPrivacy: 'Kopioitu teksti luetaan vain puhelimessasi. Mitään ei lähetetä ennen kuin valitset tuonnin.',
     // settings
     backup: 'Varmuuskopio',
@@ -270,6 +271,7 @@ export const dict = {
     clipImportAgain: 'Import again anyway',
     clipNoLink: 'What you copied has no link in it. First copy the recipe page’s link (Share → Copy).',
     clipDenied: 'The phone did not let the app read what you copied. You can paste the link yourself: press and hold the address field and choose Paste.',
+    clipDeniedList: 'The phone did not let the app read what you copied. You can paste the link yourself: choose 🔗 Import from link in the menu, press and hold the address field and choose Paste.',
     clipPrivacy: 'Copied text is read only on your phone. Nothing is sent until you choose to import.',
     backup: 'Backup',
     backupHint: 'Recipes are stored only on this device. Make a backup regularly and keep the file somewhere safe (e.g. cloud storage or email).',

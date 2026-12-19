@@ -19,6 +19,12 @@ describe('copied link detection', () => {
     expect(linkFromText('https://www.valio.fi/x', { strict: true })).toBe('https://www.valio.fi/x');
   });
 
+  it('after a Paste tap, accepts addresses without https:// but not file names', () => {
+    expect(linkFromText('www.valio.fi')).toBe('https://www.valio.fi/');
+    expect(linkFromText('notes.txt')).toBe('');
+    expect(linkFromText('Kiitos, tämä oli hyvä.')).toBe('');
+  });
+
   it('ignores empty, very long and non-web text', () => {
     expect(linkFromText('')).toBe('');
     expect(linkFromText(null)).toBe('');
@@ -44,7 +50,7 @@ describe('copied link detection', () => {
   });
 
   it('has the paste texts in Finnish and English', () => {
-    for (const k of ['pasteAndImport', 'clipOffer', 'clipPasteBtn', 'clipFound', 'clipImport', 'clipExisting', 'clipOpen', 'clipImportAgain', 'clipNoLink', 'clipDenied', 'clipPrivacy']) {
+    for (const k of ['pasteAndImport', 'clipOffer', 'clipPasteBtn', 'clipFound', 'clipImport', 'clipExisting', 'clipOpen', 'clipImportAgain', 'clipNoLink', 'clipDenied', 'clipDeniedList', 'clipPrivacy']) {
       expect(dict.fi[k], k).toBeTruthy();
       expect(dict.en[k], k).toBeTruthy();
     }

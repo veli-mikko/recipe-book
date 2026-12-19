@@ -59,13 +59,18 @@ export default function ClipboardOffer({ hold = false }) {
         try {
           const url = linkFromText(await readClipboardText(), { strict: true });
           if (!url || linkSeen(url) || recipeWithLink(await listRecipes(), url)) return;
-          if (alive && !tourActive()) setOffer({ kind: 'found', url });
+          if (alive && !holdRef.current && !tourActive()) {
+            // Offered once only: it does not come back when the list is opened again.
+            markLinkSeen(url);
+            setOffer({ kind: 'found', url });
+          }
         } catch {
           /* the browser said no this time; nothing to show */
         }
         return;
       }
-      if (perm === 'denied') return; // the user has said no; do not keep asking
+      // 'denied': the user has said no, so do not keep asking. 'unavailable': cannot paste here.
+      if (perm === 'denied' || perm === 'unavailable') return;
       if (handledVisit !== visit && !tourActive()) setOffer({ kind: 'paste' });
     };
     check();
@@ -80,6 +85,11 @@ export default function ClipboardOffer({ hold = false }) {
       if (shown.current) handledVisit = visit;
     };
   }, []);
+
+  // A tour started from the menu while the list is already open hides the bar.
+  useEffect(() => {
+    if (hold) setOffer(null);
+  }, [hold]);
 
   if (!offer) return null;
 
@@ -99,7 +109,7 @@ export default function ClipboardOffer({ hold = false }) {
       // Must be the first thing after the tap, or iPhone refuses.
       text = await readClipboardText();
     } catch {
-      setOffer({ kind: 'message', text: t('clipDenied') });
+      setOffer({ kind: 'message', text: t('clipDeniedList') });
       return;
     }
     const url = linkFromText(text);

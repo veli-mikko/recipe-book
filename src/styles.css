@@ -260,7 +260,7 @@ button.shot { border: 1px solid var(--line); }
   display: flex; flex-direction: column; gap: 6px;
 }
 .clip-offer-text { font-size: 0.95rem; padding-right: 6px; overflow-wrap: anywhere; }
-.clip-link { font-weight: 600; }
+.clip-link { font-weight: 600; word-break: break-all; }
 .clip-offer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .clip-offer-actions .icon-btn { margin-left: auto; }
 .paste-btn { width: 100%; justify-content: center; margin: 4px 0 10px; }
