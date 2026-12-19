@@ -42,7 +42,7 @@ export default function Settings() {
         <h2>{t('backup')}</h2>
         <p className="hint">{t('backupHint')}</p>
         <p className="helper-status">
-          {last ? `${t('backupLast', relativeDay(last, lang))} (${new Date(last).toLocaleDateString(lang)})` : t('backupNone')}
+          {last ? t('backupLast', relativeDay(last, lang), new Date(last).toLocaleDateString(lang)) : t('backupNone')}
         </p>
         <div className="row">
           <button

@@ -92,3 +92,19 @@ describe('backup reminder', () => {
     expect(changedSince()).not.toBeNull();
   });
 });
+
+describe('restoring a backup', () => {
+  beforeEach(() => localStorage.clear());
+  it('onto an empty device does not start the reminder', async () => {
+    const { restoreBackup } = await import('../src/lib/backup.js');
+    const { listRecipes } = await import('../src/lib/db.js');
+    for (const r of await listRecipes()) await deleteRecipe(r.id);
+    localStorage.clear();
+    const file = { text: async () => JSON.stringify({ app: 'recipe-book', recipes: [{ id: 'x1', title: 'Soup' }], images: [] }) };
+    expect(await restoreBackup(file)).toBe(1);
+    expect(changedSince()).toBeNull();
+    // Restoring onto a device that already has recipes mixes the two, so it counts as a change.
+    expect(await restoreBackup({ text: async () => JSON.stringify({ app: 'recipe-book', recipes: [{ id: 'x2', title: 'Pie' }] }) })).toBe(1);
+    expect(changedSince()).not.toBeNull();
+  });
+});

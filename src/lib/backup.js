@@ -1,7 +1,7 @@
 // Saves everything (recipes and pictures) into one file, and restores from it.
 import { listRecipes, allImages, saveRecipe, putImageWithId, normaliseRecipe } from './db.js';
 import { blobToDataUrl, dataUrlToBlob } from './images.js';
-import { markBackupSaved } from './backupReminder.js';
+import { changedSince, markBackupSaved, setChangedSince } from './backupReminder.js';
 
 export async function buildBackup() {
   const recipes = await listRecipes();
@@ -21,6 +21,7 @@ export async function downloadBackup() {
   const name = `kokkivihko-backup-${new Date().toISOString().slice(0, 10)}.json`;
   const file = new File([blob], name, { type: 'application/json' });
   // On phones, offer the share sheet (save to Files, Drive, email…) when available.
+  let shareFailed = false;
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
@@ -28,6 +29,7 @@ export async function downloadBackup() {
       return true;
     } catch (e) {
       if (e?.name === 'AbortError') return false;
+      shareFailed = true;
     }
   }
   const a = document.createElement('a');
@@ -36,6 +38,9 @@ export async function downloadBackup() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   // A plain download cannot report whether the file was kept; the browser saves it by itself.
+  // If the share menu failed first (it can on iPhone), it is unsure whether anything was kept,
+  // so the reminder is not reset.
+  if (shareFailed) return false;
   markBackupSaved();
   return true;
 }
@@ -43,6 +48,10 @@ export async function downloadBackup() {
 /** Adds the backup's recipes; a recipe with the same id is replaced by the backup's copy. */
 export async function restoreBackup(file) {
   const data = JSON.parse(await file.text());
+  // Restoring onto an empty device adds nothing that is not already in the backup file,
+  // so it does not start the backup reminder.
+  const wasEmpty = (await listRecipes()).length === 0;
+  const changedBefore = changedSince();
   if (data?.app !== 'recipe-book' || !Array.isArray(data.recipes)) throw new Error('not a backup');
   const recipes = data.recipes.filter((r) => r && typeof r === 'object').map(normaliseRecipe);
   for (const img of Array.isArray(data.images) ? data.images : []) {
@@ -51,5 +60,6 @@ export async function restoreBackup(file) {
     }
   }
   for (const r of recipes) await saveRecipe(r);
+  if (wasEmpty) setChangedSince(changedBefore);
   return recipes.length;
 }

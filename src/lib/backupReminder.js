@@ -48,6 +48,15 @@ export function markDataChanged(now = Date.now()) {
   notify();
 }
 
+/** Puts the "changed since" mark back to an earlier value (null removes it). */
+export function setChangedSince(value) {
+  const s = store();
+  if (!s) return;
+  if (value) s.setItem(K_CHANGED, String(value));
+  else s.removeItem(K_CHANGED);
+  notify();
+}
+
 /** Called when a backup file was saved (or shared) successfully. */
 export function markBackupSaved(now = Date.now()) {
   const s = store();

@@ -12,6 +12,16 @@ import { relativeDay } from '../lib/time.js';
 import { tourActive } from '../lib/tour.js';
 import { tourPending } from '../tourText.js';
 
+/** True while the reminder should be shown; updates when the backup state changes. */
+export function useBackupReminderDue(recipeCount) {
+  const [, setTick] = useState(0);
+  useEffect(() => onBackupStateChange(() => setTick((n) => n + 1)), []);
+  useEffect(() => {
+    if (recipeCount != null) startTracking(recipeCount);
+  }, [recipeCount]);
+  return recipeCount != null && reminderDue(recipeCount);
+}
+
 /**
  * Bar at the top of the recipe list: "Your last backup was 2 weeks ago" with a Save backup button.
  * Shown only when recipes were added or changed since the last backup and the chosen number of
@@ -19,7 +29,7 @@ import { tourPending } from '../tourText.js';
  */
 export default function BackupReminder({ recipeCount, hold = false }) {
   const { t, lang } = useI18n();
-  const [, setTick] = useState(0);
+  const due = useBackupReminderDue(recipeCount);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   // A tour started from the menu hides the bar until the list is opened again.
@@ -28,10 +38,6 @@ export default function BackupReminder({ recipeCount, hold = false }) {
     if (hold) setHeld(true);
   }, [hold]);
 
-  useEffect(() => onBackupStateChange(() => setTick((n) => n + 1)), []);
-  useEffect(() => {
-    if (recipeCount != null) startTracking(recipeCount);
-  }, [recipeCount]);
   // When the user saved the backup from this bar, show a short "saved" note, then hide the bar.
   useEffect(() => {
     if (!done) return undefined;
@@ -46,7 +52,7 @@ export default function BackupReminder({ recipeCount, hold = false }) {
       </div>
     );
   }
-  if (recipeCount == null || hold || held || tourActive() || tourPending() || !reminderDue(recipeCount)) return null;
+  if (!due || hold || held || tourActive() || tourPending()) return null;
 
   const last = lastBackupAt();
   const save = async () => {
