@@ -19,8 +19,18 @@ export default function ImportLink() {
   const started = useRef(false);
 
   // "Paste and import": reads the copied link and starts the import straight away.
+  const pasting = useRef(false);
   const pasteAndImport = async () => {
-    if (busy) return;
+    // A second quick tap does nothing while the first one is still working.
+    if (busy || pasting.current) return;
+    pasting.current = true;
+    try {
+      await doPaste();
+    } finally {
+      pasting.current = false;
+    }
+  };
+  const doPaste = async () => {
     let text;
     try {
       // Must be the first thing after the tap, or iPhone refuses.
@@ -39,7 +49,7 @@ export default function ImportLink() {
     setPasteMsg('');
     setUrl(u);
     markLinkSeen(u);
-    setBusy(true); // a second quick tap does not start a second import
+    setBusy(true);
     let found = null;
     try {
       found = recipeWithLink(await listRecipes(), u);
@@ -154,7 +164,7 @@ export default function ImportLink() {
         </>
       )}
       <p className="privacy-note">🔒 {t('importPrivacy')}</p>
-      <p className="privacy-note">📋 {t('clipPrivacy')}</p>
+      {canReadClipboard() && <p className="privacy-note">📋 {t('clipPrivacy')}</p>}
     </form>
   );
 }
