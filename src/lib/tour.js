@@ -49,6 +49,11 @@ export function startTour(lang) {
   d.drive();
 }
 
+/** True while the tour is on screen. */
+export function tourActive() {
+  return !!active;
+}
+
 export function stopTour() {
   active?.destroy();
 }

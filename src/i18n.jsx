@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
-const dict = {
+export const dict = {
   fi: {
     appName: 'Kokkivihko',
     somethingWrong: 'Jokin meni vikaan tämän sivun näyttämisessä. Tietosi ovat tallessa.',
@@ -115,6 +115,19 @@ const dict = {
     helperGuide: 'Ohje palvelimen tekoon',
     importNoRecipe: 'Sivulta ei löytynyt reseptitietoja. Linkki ja otsikko täytettiin, loput voit kirjoittaa tai lisätä kuvakaappauksena.',
     saveLinkOnly: 'Tallenna pelkkä linkki',
+    // pasting a copied link
+    pasteAndImport: 'Liitä ja tuo',
+    clipOffer: 'Kopioitko reseptin linkin?',
+    clipPasteBtn: 'Liitä linkki',
+    clipFound: 'Kopioit linkin:',
+    clipImport: 'Tuo resepti',
+    clipExisting: (title) => `Tämä linkki on jo resepteissäsi: ${title}`,
+    clipOpen: 'Avaa resepti',
+    clipImportAgain: 'Tuo silti uudelleen',
+    clipNoLink: 'Kopioimassasi tekstissä ei ollut linkkiä. Kopioi ensin reseptisivun linkki (Jaa → Kopioi).',
+    clipDenied: 'Puhelin ei antanut lukea kopioitua tekstiä. Voit liittää linkin itse: paina osoitekenttää pitkään ja valitse Liitä.',
+    clipDeniedList: 'Puhelin ei antanut lukea kopioitua tekstiä. Voit liittää linkin itse: valitse valikosta 🔗 Tuo linkistä, paina osoitekenttää pitkään ja valitse Liitä.',
+    clipPrivacy: 'Kopioitu teksti luetaan vain puhelimessasi. Mitään ei lähetetä ennen kuin valitset tuonnin.',
     // settings
     backup: 'Varmuuskopio',
     backupHint: 'Reseptit tallentuvat vain tälle laitteelle. Tee varmuuskopio säännöllisesti ja säilytä tiedosto turvassa (esim. pilvessä tai sähköpostissa).',
@@ -247,6 +260,19 @@ const dict = {
     helperGuide: 'How to make your own server',
     importNoRecipe: 'No recipe data was found on the page. The link and title were filled in; add the rest by typing or as a screenshot.',
     saveLinkOnly: 'Save the link only',
+    // pasting a copied link
+    pasteAndImport: 'Paste and import',
+    clipOffer: 'Copied a recipe link?',
+    clipPasteBtn: 'Paste link',
+    clipFound: 'You copied a link:',
+    clipImport: 'Import recipe',
+    clipExisting: (title) => `This link is already in your recipes: ${title}`,
+    clipOpen: 'Open recipe',
+    clipImportAgain: 'Import again anyway',
+    clipNoLink: 'What you copied has no link in it. First copy the recipe page’s link (Share → Copy).',
+    clipDenied: 'The phone did not let the app read what you copied. You can paste the link yourself: press and hold the address field and choose Paste.',
+    clipDeniedList: 'The phone did not let the app read what you copied. You can paste the link yourself: choose 🔗 Import from link in the menu, press and hold the address field and choose Paste.',
+    clipPrivacy: 'Copied text is read only on your phone. Nothing is sent until you choose to import.',
     backup: 'Backup',
     backupHint: 'Recipes are stored only on this device. Make a backup regularly and keep the file somewhere safe (e.g. cloud storage or email).',
     exportBackup: 'Save a backup',

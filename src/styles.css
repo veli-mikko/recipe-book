@@ -253,3 +253,14 @@ button.shot { border: 1px solid var(--line); }
 .shop-items .sub { display: inline; }
 .modal-actions { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); background: var(--surface); padding: 10px 0; margin: 0; }
 .notice.notice-error { color: var(--danger); background: transparent; border: 1px solid var(--danger); }
+
+/* Offer to import a copied link (top of the recipe list) */
+.clip-offer {
+  background: var(--accent-soft); border-radius: 12px; padding: 10px 6px 6px 12px; margin: 0 0 12px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.clip-offer-text { font-size: 0.95rem; padding-right: 6px; overflow-wrap: anywhere; }
+.clip-link { font-weight: 600; word-break: break-all; }
+.clip-offer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.clip-offer-actions .icon-btn { margin-left: auto; }
+.paste-btn { width: 100%; justify-content: center; margin: 4px 0 10px; }
