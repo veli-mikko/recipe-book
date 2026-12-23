@@ -13,5 +13,7 @@
   "routes": [{ "pattern": "kokkivihko.ohjelma.app", "custom_domain": true }],
   // Only one address: recipes are stored per address, so a second one would only cause confusion.
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
+  // Cloudflare needs this block to build test versions of branches (npx wrangler preview).
+  "previews": {}
 }

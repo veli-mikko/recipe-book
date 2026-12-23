@@ -9,7 +9,7 @@ import { startTour, stopTour } from '../lib/tour.js';
 import MovedHere from '../components/MovedHere.jsx';
 import { isNewAddress } from '../lib/move.js';
 import ClipboardOffer from '../components/ClipboardOffer.jsx';
-import { DriveNotice, useDriveNeedsUser } from '../components/DrivePanel.jsx';
+import { DriveNotice, useDriveNotice } from '../components/DrivePanel.jsx';
 import BackupReminder, { useBackupReminderDue } from '../components/BackupReminder.jsx';
 
 // The list arrives in A to Z order; the sort is stable, so recipes opened at the same time
@@ -74,7 +74,7 @@ export default function RecipeList({ moveNotice = false }) {
   }, []);
 
   const backupDue = useBackupReminderDue(recipes?.length);
-  const driveNotice = useDriveNeedsUser() && !moveNotice;
+  const driveNotice = useDriveNotice();
 
   const remember = (k, v) => sessionStorage.setItem(k, v);
   const allTags = useMemo(
@@ -89,9 +89,9 @@ export default function RecipeList({ moveNotice = false }) {
   return (
     <>
       {/* One bar at a time: the notice about the new address (drawn in App) comes first, then
-          the Google Drive sync if it needs the user, then a due backup reminder, then the "Paste link" bar. */}
-      <ClipboardOffer hold={!!wantTour || backupDue || moveNotice || driveNotice} />
-      {driveNotice && <DriveNotice />}
+          the Google Drive sync if it has something to tell, then a due backup reminder, then the "Paste link" bar. */}
+      <ClipboardOffer hold={!!wantTour || backupDue || moveNotice || !!driveNotice} />
+      {!moveNotice && driveNotice && <DriveNotice notice={driveNotice} />}
       {!moveNotice && !driveNotice && <BackupReminder recipeCount={recipes?.length} hold={!!wantTour} />}
       <div data-tour="search">
       <input

@@ -35,12 +35,12 @@ export default function Settings() {
   useEffect(() => {
     if (state?.focus) document.getElementById(state.focus)?.scrollIntoView({ block: 'start' });
   }, [state]);
-  // Google sign-in is only for the app's current address; see worker/index.js.
 
   return (
     <div className="form">
       <h1>{t('settings')}</h1>
 
+      {/* Google sign-in works only at the app's current address (worker/index.js). */}
       {isNewAddress() && <DrivePanel />}
 
       <section className="panel" id="backup">
@@ -69,7 +69,7 @@ export default function Settings() {
             onFiles={async ([file]) => {
               setMsg('');
               try {
-                const n = await restoreBackup(file);
+                const n = await restoreBackup(file, (count) => confirm(t('restoreNewer', count)));
                 setMsg(t('importDone', n));
                 refreshStorage();
               } catch {

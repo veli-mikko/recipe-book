@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
-import { emptyRecipe, getRecipe, saveRecipe } from '../lib/db.js';
+import { emptyRecipe, getRecipe, onChange, saveEdited } from '../lib/db.js';
 import { newId } from '../lib/id.js';
 import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
 import IngredientEditor from '../components/IngredientEditor.jsx';
@@ -99,20 +99,36 @@ export default function RecipeEdit() {
       return n;
     });
 
+  const initial = useRef(undefined);
+  const base = useRef(null); // the recipe as it was when it was read for editing
+  const dirtyRef = useRef(false);
   useEffect(() => {
-    if (!isNew)
+    if (isNew) return undefined;
+    let alive = true;
+    const load = () =>
       getRecipe(id).then((r) => {
+        // A sync may bring a newer version while the page is open. It is shown if nothing has been edited yet;
+        // otherwise saveEdited joins the two versions.
+        if (!alive || dirtyRef.current || (base.current && (!r || r.updatedAt === base.current.updatedAt))) return;
+        base.current = r ?? null;
+        initial.current = undefined;
         setRecipe(r ?? null);
         setTagsText((r?.tags ?? []).join(', '));
       });
+    load();
+    const stop = onChange(load);
+    return () => {
+      alive = false;
+      stop();
+    };
   }, [id, isNew]);
 
   // Remember the starting point, so we can warn before unsaved changes are thrown away.
   // A draft that came from a link or screenshots counts as unsaved from the start.
   const snapshot = recipe ? JSON.stringify([recipe, tagsText]) : null;
-  const initial = useRef(undefined);
   if (initial.current === undefined && snapshot) initial.current = isNew && state?.draft ? null : snapshot;
   const dirty = !saving && snapshot !== null && snapshot !== initial.current;
+  dirtyRef.current = dirty || saving;
   useEffect(() => {
     if (!dirty) return;
     const warn = (e) => {
@@ -136,17 +152,18 @@ export default function RecipeEdit() {
     setSaving(true);
     const clean = (list) => list.filter((i) => i.name.trim() || i.amount.trim());
     const baseIds = new Set(recipe.ingredients.map((i) => i.id));
-    const saved = await saveRecipe({
+    const edited = {
       ...recipe,
       title: recipe.title.trim(),
       // A web link is tidied up; other text (e.g. "Grandma's cookbook p. 12") is kept as it is.
       sourceUrl: tidySource(recipe.sourceUrl),
-      tags: [...new Set(tagsText.split(',').map((s) => s.trim().toLowerCase().replace(/^#/, '')).filter(Boolean))],
+      tags: base.current && tagsText === base.current.tags.join(', ') ? base.current.tags : [...new Set(tagsText.split(',').map((s) => s.trim().toLowerCase().replace(/^#/, '')).filter(Boolean))],
       ingredients: clean(recipe.ingredients),
       variations: recipe.variations
         .filter((v) => v.name.trim())
         .map((v) => ({ ...v, name: v.name.trim(), add: clean(v.add), removeIds: (v.removeIds ?? []).filter((x) => baseIds.has(x)) })),
-    });
+    };
+    const saved = await saveEdited(edited, base.current);
     navigate(`/r/${saved.id}`, { replace: true });
   };
 

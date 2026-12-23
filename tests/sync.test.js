@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDrive } from './fakeDrive.js';
 
 const DAY = 864e5;
+const tick = () => new Promise((r) => setTimeout(r, 5));
 let drive;
 let signedIn;
 
@@ -18,11 +19,12 @@ async function device() {
     removeItem: (k) => local.delete(k),
   };
   vi.resetModules();
-  const [db, sync, backup, reminder] = [
+  const [db, sync, backup, reminder, store] = [
     await import('../src/lib/db.js'),
     await import('../src/lib/sync.js'),
     await import('../src/lib/backup.js'),
     await import('../src/lib/backupReminder.js'),
+    await import('../src/lib/syncStore.js'),
   ];
   const use = async (fn) => {
     vi.stubGlobal('indexedDB', idb);
@@ -39,13 +41,15 @@ async function device() {
     switchAccount: () => use(() => sync.switchAccount()),
     add: (fields) => use(() => db.saveRecipe({ ...db.emptyRecipe(), ...fields })),
     edit: (id, fields) => use(async () => db.saveRecipe({ ...(await db.getRecipe(id)), ...fields })),
+    saveEdited: (recipe, base) => use(() => db.saveEdited(recipe, base)),
+    copies: () => use(async () => (await store.listCopies()).map((c) => c.recipe)),
     remove: (id) => use(() => db.deleteRecipe(id)),
     open: (id, at) => use(() => db.markOpened(id, at)),
     picture: (text, type = 'image/png') => use(() => db.putImage(new Blob([text], { type }))),
     getPicture: (id) => use(() => db.getImage(id)),
     list: () => use(() => db.listRecipes()),
     titles: () => use(async () => (await db.listRecipes()).map((r) => r.title)),
-    restore: (data) => use(() => backup.restoreBackup({ text: async () => JSON.stringify(data) })),
+    restore: (data, ask) => use(() => backup.restoreBackup({ text: async () => JSON.stringify(data) }, ask)),
   };
 }
 
@@ -104,7 +108,7 @@ describe('Google Drive sync', () => {
     await a.sync();
     await b.sync();
     await b.edit(id, { title: 'Older edit' });
-    await new Promise((r) => setTimeout(r, 5));
+    await tick();
     await a.edit(id, { title: 'Latest edit' });
     for (const d of [a, b, a]) await d.sync();
     expect(await a.titles()).toEqual(['Latest edit']);
@@ -119,7 +123,7 @@ describe('Google Drive sync', () => {
     await b.sync();
     await a.remove(gone.id);
     await a.remove(saved.id);
-    await new Promise((r) => setTimeout(r, 5));
+    await tick();
     await b.edit(saved.id, { title: 'Saved by an edit' });
     for (const d of [a, b, a]) await d.sync();
     expect(await a.titles()).toEqual(['Saved by an edit']);
@@ -156,7 +160,7 @@ describe('Google Drive sync', () => {
   it('an old backup restored on a new device does not undo newer changes', async () => {
     const [a, b] = [await device(), await device()];
     const old = await a.add({ title: 'Old version' });
-    await new Promise((r) => setTimeout(r, 5));
+    await tick();
     await a.edit(old.id, { title: 'New version' });
     await a.sync();
     await b.restore({ app: 'recipe-book', recipes: [old], images: [] });
@@ -164,6 +168,9 @@ describe('Google Drive sync', () => {
     await a.sync();
     expect(await a.titles()).toEqual(['New version']);
     expect(await b.titles()).toEqual(['New version']);
+    // On a device with a newer version, the user decides.
+    expect(await a.restore({ app: 'recipe-book', recipes: [old], images: [] }, () => false)).toBe(0);
+    expect(await a.titles()).toEqual(['New version']);
     // Restoring brings back a recipe that this device knows was deleted.
     await a.remove(old.id);
     await a.restore({ app: 'recipe-book', recipes: [old], images: [] });
@@ -171,17 +178,164 @@ describe('Google Drive sync', () => {
     expect(await b.titles()).toEqual(['Old version']);
   });
 
-  it('moves unused pictures to the bin only after two days', async () => {
+  it('moves a picture to the bin only when it has been unused for a month', async () => {
     const a = await device();
     const [one, two] = [await a.picture('one'), await a.picture('two')];
     const { id } = await a.add({ title: 'Pizza', dishPhotoId: one, screenshotIds: [two] });
     await a.sync();
+    for (const f of drive.files) f.created -= 100 * DAY; // the age of the picture itself does not matter
     await a.edit(id, { screenshotIds: [] });
     await a.sync();
     expect(drive.live('image')).toHaveLength(2);
-    for (const f of drive.files) f.created -= 3 * DAY;
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31 * DAY });
     await a.sync();
     expect(drive.live('image').map((f) => f.appProperties.image)).toEqual([one]);
+  });
+
+  it('a recipe deleted elsewhere while it is being edited comes back with its picture', async () => {
+    const [a, b] = [await device(), await device()];
+    const pic = await a.picture('photo');
+    const { id } = await a.add({ title: 'Pizza', dishPhotoId: pic });
+    await a.sync();
+    await b.sync();
+    const open = (await b.list())[0];
+    await a.remove(id);
+    for (const d of [a, b]) await d.sync();
+    expect(await b.titles()).toEqual([]);
+    await b.saveEdited({ ...open, title: 'Pizza 2' }, open);
+    for (const d of [b, a]) await d.sync();
+    for (const d of [a, b]) {
+      expect(await d.titles()).toEqual(['Pizza 2']);
+      expect(await (await d.getPicture(pic)).blob.text()).toBe('photo');
+    }
+  });
+
+  it('saving an open edit page keeps what another device changed meanwhile', async () => {
+    const [a, b] = [await device(), await device()];
+    const { id } = await a.add({ title: 'Pizza', steps: 'Old', notes: 'Old' });
+    await a.sync();
+    await b.sync();
+    const open = (await b.list())[0];
+    await tick();
+    await a.edit(id, { steps: 'New steps', notes: 'From A' });
+    for (const d of [a, b]) await d.sync();
+    await b.saveEdited({ ...open, title: 'Pizza 2' }, open);
+    expect(await b.list()).toMatchObject([{ title: 'Pizza 2', steps: 'New steps', notes: 'From A' }]);
+    expect(await b.copies()).toEqual([]);
+    // The same field changed on both: the page wins and the other version is kept.
+    await b.saveEdited({ ...open, notes: 'From B' }, open);
+    expect(await b.list()).toMatchObject([{ title: 'Pizza 2', steps: 'New steps', notes: 'From B' }]);
+    expect(await b.copies()).toMatchObject([{ notes: 'From A' }]);
+  });
+
+  it('keeps a safety copy when the same recipe was changed on two devices, and only then', async () => {
+    const [a, b] = [await device(), await device()];
+    const { id } = await a.add({ title: 'Pizza' });
+    for (const d of [a, b]) await d.sync();
+    for (const title of ['One', 'Two', 'Three']) {
+      await tick();
+      await a.edit(id, { title });
+      for (const d of [a, b]) await d.sync();
+    }
+    await b.edit(id, { title: 'Four' });
+    for (const d of [b, a]) await d.sync();
+    expect([await a.copies(), await b.copies()]).toEqual([[], []]);
+
+    await tick();
+    await b.edit(id, { title: 'From B' });
+    await tick();
+    await a.edit(id, { title: 'From A' });
+    for (const d of [b, a, b, a]) await d.sync();
+    for (const d of [a, b]) expect(await d.titles()).toEqual(['From A']);
+    expect(await a.copies()).toMatchObject([{ title: 'From B' }]);
+    expect(await b.copies()).toEqual([]);
+
+    // The other order: the device that syncs last has the older change.
+    await tick();
+    await b.edit(id, { title: 'B again' });
+    await tick();
+    await a.edit(id, { title: 'A again' });
+    for (const d of [a, b, a]) await d.sync();
+    for (const d of [a, b]) expect(await d.titles()).toEqual(['A again']);
+    expect(await b.copies()).toMatchObject([{ title: 'B again' }]);
+  });
+
+  it('keeps an edit that lost to a deletion as a safety copy', async () => {
+    const [a, b] = [await device(), await device()];
+    const { id } = await a.add({ title: 'Pizza' });
+    for (const d of [a, b]) await d.sync();
+    await tick();
+    await b.edit(id, { title: 'Edited' });
+    await tick();
+    await a.remove(id);
+    for (const d of [a, b, a]) await d.sync();
+    for (const d of [a, b]) expect(await d.titles()).toEqual([]);
+    expect(await b.copies()).toMatchObject([{ title: 'Edited' }]);
+  });
+
+  it('joins collections at the first sync: no silent loss and no old deletions', async () => {
+    const [a, b] = [await device(), await device()];
+    // The same backup on both devices, before Drive. On B it was restored later by an older app, which gave it a new time.
+    const r = await a.add({ title: 'Pizza' });
+    const kept = await a.add({ title: 'Soup' });
+    await a.edit(r.id, { title: 'Edited on the phone' });
+    await tick();
+    await b.add({ ...r, title: 'Pizza' });
+    await b.add(kept);
+    await b.remove(kept.id);
+    for (const d of [a, b, a]) await d.sync();
+    for (const d of [a, b]) expect(await d.titles()).toEqual(['Pizza', 'Soup']);
+    expect((await b.copies()).map((c) => c.title)).toEqual(['Edited on the phone']);
+  });
+
+  it('skips a damaged file but keeps the rest in sync and tells about it', async () => {
+    const [a, b] = [await device(), await device()];
+    drive.save(undefined, { appProperties: { kokkivihko: 'data', device: 'x' } }, Buffer.from('{"app":"kok'), 'application/json');
+    drive.save(undefined, { appProperties: { kokkivihko: 'data', device: 'y' } }, Buffer.from('{"app":"kokkivihko","version":1,"recipes":[],"deleted":null}'), 'application/json');
+    await a.add({ title: 'Pizza' });
+    for (const d of [a, b]) await d.sync();
+    expect(await b.titles()).toEqual(['Pizza']);
+    expect(b.state()).toMatchObject({ phase: 'error', error: 'partial' });
+  });
+
+  it('one bad picture does not stop the others', async () => {
+    const a = await device();
+    for (const n of [1, 2, 3]) await a.add({ title: `R${n}`, dishPhotoId: await a.picture(`p${n}`) });
+    const real = globalThis.fetch;
+    let uploads = 0;
+    vi.stubGlobal('fetch', async (url, init) => {
+      if (String(url).includes('/upload/') && ++uploads === 2) return new Response('{}', { status: 400 });
+      return real(url, init);
+    });
+    await a.sync();
+    expect(a.state()).toMatchObject({ phase: 'error', error: 'partial' });
+    expect(drive.live('image')).toHaveLength(2);
+    await a.sync();
+    expect(a.state().phase).toBe('ok');
+    expect(drive.live('image')).toHaveLength(3);
+  });
+
+  it('sends nothing after signing out, even with a key left in another tab', async () => {
+    const a = await device();
+    await a.sync();
+    const real = globalThis.fetch;
+    let release;
+    vi.stubGlobal('fetch', async (url, init) => {
+      if (String(url).includes('/about')) await new Promise((r) => (release = r));
+      return real(url, init);
+    });
+    await a.add({ title: 'Private' });
+    const running = a.sync();
+    await vi.waitFor(() => expect(release).toBeTruthy());
+    signedIn = false;
+    await a.signOut();
+    drive.log = [];
+    release();
+    await running;
+    vi.stubGlobal('fetch', real);
+    await a.sync();
+    expect(drive.log.filter((l) => !l.startsWith('GET'))).toEqual([]);
+    expect(a.state().phase).toBe('off');
   });
 
   it('sends large pictures too', async () => {

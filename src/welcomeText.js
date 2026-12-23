@@ -11,10 +11,13 @@ export const welcomeText = {
     deviceTitle: 'Reseptit ovat omalla laitteellasi',
     deviceText:
       'Reseptisi ja kuvasi tallentuvat tämän laitteen selaimeen. Ne siirtyvät muualle vain, jos yhdistät asetuksissa oman Google Drivesi tai jaat ne itse. Kun tuot reseptin linkistä, sivu ja sen kuva haetaan apupalvelimen (Cloudflare) kautta.',
+    // At the old address, which has no Google Drive sign-in.
+    deviceTextOld:
+      'Reseptisi ja kuvasi tallentuvat vain tämän laitteen selaimeen. Niitä ei lähetetä mihinkään palvelimelle, eikä kukaan muu näe niitä. Ainoa poikkeus: kun tuot reseptin linkistä, sivu ja sen kuva haetaan apupalvelimen (Cloudflare) kautta.',
     privacy: 'Tietosuojaseloste',
     backupTitle: 'Varmuuskopioi usein',
     backupText:
-      'Jos et ole yhdistänyt Google Drivea, tiedot ovat vain tällä laitteella ja voivat kadota, jos puhelin hajoaa tai häviää, selaimen tiedot tyhjennetään tai sovellus poistetaan. Tee varmuuskopio usein ja tallenna tiedosto turvaan, esimerkiksi pilvipalveluun tai sähköpostiin. Varmuuskopiolla saat reseptit myös uuteen puhelimeen.',
+      'Jos tiedot ovat vain tällä laitteella, ne voivat kadota, jos puhelin hajoaa tai häviää, selaimen tiedot tyhjennetään tai sovellus poistetaan. Tee varmuuskopio usein ja tallenna tiedosto turvaan, esimerkiksi pilvipalveluun tai sähköpostiin. Varmuuskopiolla saat reseptit myös uuteen puhelimeen.',
     start: 'Selvä, aloitetaan',
     toBackup: 'Siirry varmuuskopiointiin',
     back: 'Takaisin resepteihin',
@@ -30,10 +33,12 @@ export const welcomeText = {
     deviceTitle: 'Your recipes are on your own device',
     deviceText:
       'Your recipes and pictures are stored in this device’s browser. They go elsewhere only if you connect your own Google Drive in the settings or share them yourself. When you import a recipe from a link, the page and its picture are fetched through a helper server (Cloudflare).',
+    deviceTextOld:
+      'Your recipes and pictures are stored only in this device’s browser. They are not sent to any server, and nobody else can see them. The only exception: when you import a recipe from a link, the page and its picture are fetched through a helper server (Cloudflare).',
     privacy: 'Privacy notice',
     backupTitle: 'Back up often',
     backupText:
-      'If you have not connected Google Drive, your data is only on this device and can be lost if your phone breaks or is lost, the browser data is cleared, or the app is removed. Make a backup often and keep the file somewhere safe, such as cloud storage or email. A backup also lets you move your recipes to a new phone.',
+      'If your data is only on this device, it can be lost if your phone breaks or is lost, the browser data is cleared, or the app is removed. Make a backup often and keep the file somewhere safe, such as cloud storage or email. A backup also lets you move your recipes to a new phone.',
     start: 'Got it, let’s start',
     toBackup: 'Go to backup',
     back: 'Back to recipes',

@@ -1,4 +1,4 @@
-// Small notes for the Google Drive sync: which recipes were deleted, and what has been synced.
+// Notes for the Google Drive sync: which recipes were deleted, what has been synced, and safety copies.
 //
 // They are in a database of their own, so the recipes' database keeps its format and older versions
 // of the app can still open it.
@@ -10,6 +10,7 @@ function db() {
     upgrade(d) {
       d.createObjectStore('deleted'); // recipe id → time of deletion
       d.createObjectStore('meta');
+      d.createObjectStore('copies'); // see addCopies
     },
   });
   return dbPromise;
@@ -33,8 +34,36 @@ export async function markDeleted(marks) {
 }
 export const deletedAt = async (id) => (await db()).get('deleted', id);
 export const unmarkDeleted = async (id) => (await db()).delete('deleted', id);
+export const clearDeleted = async () => (await db()).clear('deleted');
 export async function allDeleted() {
   const tx = (await db()).transaction('deleted');
   const [ids, times] = await Promise.all([tx.store.getAllKeys(), tx.store.getAll()]);
   return Object.fromEntries(ids.map((id, i) => [id, times[i]]));
+}
+
+const listeners = new Set();
+export function onCopiesChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+const notify = () => listeners.forEach((fn) => fn());
+
+/**
+ * Safety copies: when the same recipe was changed in two places, the version that did not stay is kept
+ * here on this device until the user takes it back or deletes it.
+ */
+export async function addCopies(recipes) {
+  if (!recipes.length) return;
+  const tx = (await db()).transaction('copies', 'readwrite');
+  for (const recipe of recipes) {
+    const key = `${recipe.id}@${recipe.updatedAt}`;
+    tx.store.put({ key, recipe, savedAt: Date.now() }, key);
+  }
+  await tx.done;
+  notify();
+}
+export const listCopies = async () => (await (await db()).getAll('copies')).sort((a, b) => b.savedAt - a.savedAt);
+export async function removeCopy(key) {
+  await (await db()).delete('copies', key);
+  notify();
 }

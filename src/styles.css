@@ -264,3 +264,12 @@ button.shot { border: 1px solid var(--line); }
 .clip-offer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .clip-offer-actions .icon-btn { margin-left: auto; }
 .paste-btn { width: 100%; justify-content: center; margin: 4px 0 10px; }
+
+/* Google Drive section in the settings */
+.drive-panel { overflow-wrap: anywhere; }
+.drive-panel .btn { max-width: 100%; min-width: 0; }
+.drive-panel h3 { font-size: 1rem; margin: 1rem 0 0.2rem; color: var(--brand); }
+.copies { list-style: none; padding: 0; margin: 0; }
+.copies li { border-top: 1px solid var(--line); padding: 8px 0; }
+.copies .hint { display: block; }
+.saved-versions { scroll-margin-top: 80px; }

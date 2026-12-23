@@ -3,7 +3,7 @@
 import { openDB } from 'idb';
 import { newId } from './id.js';
 import { markDataChanged } from './backupReminder.js';
-import { allDeleted, deletedAt, markDeleted, unmarkDeleted } from './syncStore.js';
+import { addCopies, allDeleted, deletedAt, getMeta, listCopies, markDeleted, setMeta, unmarkDeleted } from './syncStore.js';
 
 const DB_NAME = 'recipe-book';
 let dbPromise;
@@ -107,16 +107,45 @@ export async function saveRecipe(recipe) {
   return r;
 }
 
+/** Changes some fields of a recipe as it is stored now, so a page that shows an older version cannot bring it back. */
+export async function updateRecipe(id, patch) {
+  const r = await getRecipe(id);
+  return r && saveRecipe({ ...r, ...patch });
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 /**
- * Restores a recipe from a backup file. A recipe this device does not know keeps the time it was last
- * changed, so that an old backup does not override newer changes made on the user's other devices.
+ * Saves the edit page. `base` is the recipe as it was when the page was opened. If the recipe has changed
+ * since then (a sync from another device), only the fields edited on the page are written over it.
+ * If both changed the same field, the page wins and the other version is kept as a safety copy.
+ */
+export async function saveEdited(recipe, base) {
+  const current = await getRecipe(recipe.id);
+  if (!current || !base || current.updatedAt === base.updatedAt) return saveRecipe(recipe);
+  const result = { ...current };
+  let clash = false;
+  for (const k of Object.keys(recipe)) {
+    if (['updatedAt', 'lastOpenedAt'].includes(k) || same(recipe[k], base[k])) continue;
+    if (!same(current[k], base[k]) && !same(current[k], recipe[k])) clash = true;
+    result[k] = recipe[k];
+  }
+  if (clash) await addCopies([current]);
+  return saveRecipe(result);
+}
+
+/**
+ * Restores a recipe from a backup file. It keeps the time it was last changed, so that an old backup does
+ * not override newer changes made on the user's other devices. If this device has a newer version, or the
+ * recipe was deleted here, the restored one counts as a new change.
  */
 export async function restoreRecipe(recipe) {
   const d = await db();
   const existing = await d.get('recipes', recipe.id);
-  const known = existing ? existing.updatedAt !== recipe.updatedAt : Boolean(await deletedAt(recipe.id));
-  if (known || !time(recipe.updatedAt)) return saveRecipe(recipe);
+  const known = Math.max(time(existing?.updatedAt), time(await deletedAt(recipe.id)));
+  if (known > time(recipe.updatedAt) || !time(recipe.updatedAt)) return saveRecipe(recipe);
   await d.put('recipes', recipe);
+  await unmarkDeleted(recipe.id);
   markDataChanged();
   notify();
   return recipe;
@@ -150,13 +179,20 @@ export function imageIdsOf(recipe) {
   ].filter(Boolean);
 }
 
+/** Pictures used by recipes (other than `exceptId`) or by safety copies. */
+async function usedImageIds(exceptId) {
+  const recipes = [...(await listRecipes()).filter((r) => r.id !== exceptId), ...(await listCopies()).map((c) => c.recipe)];
+  return new Set(recipes.flatMap(imageIdsOf));
+}
+
 export async function deleteRecipe(id) {
   const d = await db();
   const r = await d.get('recipes', id);
   // The mark is written first: if the app closes in between, the next sync finishes the deletion.
   await markDeleted({ [id]: Math.max(Date.now(), time(r?.updatedAt) + 1) });
+  const usedElsewhere = await usedImageIds(id);
   const tx = d.transaction(['recipes', 'images'], 'readwrite');
-  if (r) for (const imgId of imageIdsOf(r)) tx.objectStore('images').delete(imgId);
+  if (r) for (const imgId of imageIdsOf(r)) if (!usedElsewhere.has(imgId)) tx.objectStore('images').delete(imgId);
   tx.objectStore('recipes').delete(id);
   await tx.done;
   markDataChanged();
@@ -188,21 +224,28 @@ export async function allImages() {
   return (await db()).getAll('images');
 }
 
-// A picture is stored as soon as it is picked, before the recipe is saved. The phone may reload
-// the page meanwhile (e.g. while the camera is open), so only clean up pictures older than this.
-const ORPHAN_GRACE_MS = 2 * 24 * 60 * 60 * 1000;
+/**
+ * Unused pictures are removed only after this time. A picture is stored before its recipe is saved, and a
+ * recipe deleted on one device can come back through an edit made on another.
+ */
+export const UNUSED_PICTURE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Picks the pictures that have been unused for long enough. The time counts from when they were first
+ * noticed to be unused, which is remembered under `key`.
+ */
+export async function longUnused(key, unusedIds, now = Date.now()) {
+  const before = (await getMeta(key)) ?? {};
+  const since = Object.fromEntries(unusedIds.map((id) => [id, before[id] ?? now]));
+  await setMeta(key, since);
+  return unusedIds.filter((id) => now - since[id] > UNUSED_PICTURE_MS);
+}
 
 /** Removes stored pictures that no recipe has used for a while. */
 export async function cleanupOrphanImages(now = Date.now()) {
-  const used = new Set((await listRecipes()).flatMap(imageIdsOf));
-  const d = await db();
-  const orphans = [];
-  let cursor = await d.transaction('images').store.openCursor();
-  while (cursor) {
-    const img = cursor.value;
-    if (!used.has(img.id) && now - (img.createdAt ?? 0) > ORPHAN_GRACE_MS) orphans.push(img.id);
-    cursor = await cursor.continue();
-  }
+  const used = await usedImageIds();
+  const unused = (await storedImageIds()).filter((id) => !used.has(id));
+  const orphans = await longUnused('unusedHere', unused, now);
   if (orphans.length) await deleteImages(orphans);
   return orphans.length;
 }
@@ -214,41 +257,88 @@ export async function syncSnapshot() {
   return { recipes, deleted };
 }
 
+/** Compares what the user has written, not times or stars. */
+function sameContent(a, b) {
+  const content = (r) => ({ ...normaliseRecipe(r), updatedAt: 0, createdAt: 0, lastOpenedAt: 0, favourite: false });
+  return Boolean(a && b) && same(content(a), content(b));
+}
+
+/** Notes which version of each recipe (or deletion) is now in Drive. */
+export const recordSynced = ({ recipes, deleted }) =>
+  setMeta('synced', { ...deleted, ...Object.fromEntries(recipes.map((r) => [r.id, time(r.updatedAt)])) });
+
 /**
  * Merges recipes and deletion marks from another device. For each recipe the latest change stays,
- * whether it was an edit or a deletion. Returns true when something changed on this device.
+ * whether it was an edit or a deletion. If both devices had changed it since they last agreed, the
+ * version that does not stay is kept as a safety copy.
  */
-export async function mergeFromSync({ recipes = [], deleted = {} }) {
-  await markDeleted(Object.fromEntries(Object.entries(deleted).filter(([, at]) => time(at))));
-  const marks = await allDeleted();
-  const d = await db();
-  const tx = d.transaction(['recipes', 'images'], 'readwrite');
-  const store = tx.objectStore('recipes');
-  let changed = false;
+export async function mergeFromSync({ recipes = [], deleted = {} } = {}) {
+  const theirs = new Map();
   for (const raw of recipes) {
     if (typeof raw?.id !== 'string' || !raw.id) continue;
-    const theirs = { ...normaliseRecipe(raw), updatedAt: time(raw.updatedAt) };
-    if (marks[theirs.id] >= theirs.updatedAt) continue;
-    const mine = await store.get(theirs.id);
-    const newer = !mine || theirs.updatedAt > time(mine.updatedAt) ? theirs : mine;
+    theirs.set(raw.id, { time: time(raw.updatedAt), recipe: { ...normaliseRecipe(raw), updatedAt: time(raw.updatedAt) } });
+  }
+  for (const [id, at] of Object.entries(deleted)) {
+    if (time(at) && time(at) >= (theirs.get(id)?.time ?? 0)) theirs.set(id, { time: at, recipe: null });
+  }
+
+  const d = await db();
+  const marks = await allDeleted();
+  const synced = (await getMeta('synced')) ?? {};
+  const stored = new Map((await d.getAll('recipes')).map((r) => [r.id, r]));
+  const copies = [];
+  const wins = new Map(); // id → the time of the local version it replaces
+  const agreed = {};
+  for (const [id, their] of theirs) {
+    const storedTime = time(stored.get(id)?.updatedAt);
+    const mark = marks[id] ?? 0;
+    const mine = stored.has(id) && storedTime > mark ? stored.get(id) : null;
+    const myTime = Math.max(storedTime, mark);
+    const win = their.time > myTime || (!stored.has(id) && !mark) || (their.time === myTime && !their.recipe && mine);
+    const loser = win ? mine : their.recipe;
+    const bothChanged = myTime && myTime !== their.time && myTime !== synced[id] && their.time !== synced[id];
+    if (bothChanged && loser && !sameContent(loser, win ? their.recipe : mine)) copies.push(loser);
+    if (win) {
+      wins.set(id, storedTime);
+      agreed[id] = their.time;
+    }
+  }
+  // Safety copies and deletion marks are stored before anything is replaced.
+  await addCopies(copies);
+  await markDeleted(Object.fromEntries([...wins.keys()].filter((id) => !theirs.get(id).recipe).map((id) => [id, theirs.get(id).time])));
+  Object.assign(marks, await allDeleted());
+
+  const tx = d.transaction('recipes', 'readwrite');
+  let changed = false;
+  let editedMeanwhile = false;
+  for (const [id, their] of theirs) {
+    if (!their.recipe) continue;
+    const now = await tx.store.get(id);
+    if (wins.has(id) && time(now?.updatedAt) !== wins.get(id)) {
+      editedMeanwhile = true;
+      delete agreed[id];
+      continue;
+    }
     // Opening a recipe is not an edit, so the latest opening is kept separately.
-    const lastOpenedAt = Math.max(time(mine?.lastOpenedAt), time(theirs.lastOpenedAt)) || null;
-    if (newer === mine && lastOpenedAt === (mine.lastOpenedAt ?? null)) continue;
-    await store.put({ ...newer, lastOpenedAt });
+    const lastOpenedAt = Math.max(time(now?.lastOpenedAt), time(their.recipe.lastOpenedAt)) || null;
+    if (wins.has(id)) tx.store.put({ ...their.recipe, lastOpenedAt });
+    else if (now && lastOpenedAt !== (now.lastOpenedAt ?? null)) tx.store.put({ ...now, lastOpenedAt });
+    else continue;
     changed = true;
   }
-  for (const r of await store.getAll()) {
+  // Finishes deletions. Pictures stay for a while (cleanupOrphanImages).
+  for (const r of await tx.store.getAll()) {
     if (!(marks[r.id] >= time(r.updatedAt))) continue;
-    for (const imgId of imageIdsOf(r)) tx.objectStore('images').delete(imgId);
-    store.delete(r.id);
+    tx.store.delete(r.id);
     changed = true;
   }
   await tx.done;
+  if (Object.keys(agreed).length) await setMeta('synced', { ...synced, ...agreed });
   if (changed) {
     markDataChanged();
     notify();
   }
-  return changed;
+  if (editedMeanwhile) await mergeFromSync({ recipes, deleted });
 }
 
 /** Tells the open pages that pictures have arrived. */

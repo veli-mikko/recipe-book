@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
-import { deleteRecipe, getRecipe, markOpened, onChange, saveRecipe } from '../lib/db.js';
+import { deleteRecipe, getRecipe, markOpened, onChange, updateRecipe } from '../lib/db.js';
+import { useSync } from '../lib/sync.js';
+import { driveText } from '../driveText.js';
 import { relativeDay } from '../lib/time.js';
 import { ingredientsFor, stepsFor } from '../lib/variations.js';
 import { normaliseUrl, safeHttpUrl } from '../lib/url.js';
@@ -23,6 +25,7 @@ export default function RecipeView() {
   // When this recipe was opened before this visit (shown on the page).
   const [prevOpened, setPrevOpened] = useState(null);
   const [shopping, setShopping] = useState(false);
+  const syncing = useSync().phase !== 'off';
 
   useEffect(() => {
     const load = () => getRecipe(id).then((r) => setRecipe(r ?? null));
@@ -81,7 +84,7 @@ export default function RecipeView() {
           className={`fav-btn ${recipe.favourite ? 'on' : ''}`}
           aria-label={t('favourite')}
           aria-pressed={recipe.favourite}
-          onClick={() => saveRecipe({ ...recipe, favourite: !recipe.favourite })}
+          onClick={() => updateRecipe(recipe.id, { favourite: !recipe.favourite })}
         >
           {recipe.favourite ? '★' : '☆'}
         </button>
@@ -193,7 +196,7 @@ export default function RecipeView() {
         <button
           className="btn btn-ghost danger"
           onClick={async () => {
-            if (confirm(t('confirmDelete'))) {
+            if (confirm(syncing ? (driveText[lang] ?? driveText.en).confirmDelete : t('confirmDelete'))) {
               await deleteRecipe(recipe.id);
               navigate('/', { replace: true });
             }

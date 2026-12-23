@@ -4,6 +4,7 @@ const FOLDER = 'application/vnd.google-apps.folder';
 const MULTIPART_LIMIT = 4_000_000;
 
 export class SignedOut extends Error {}
+export class Offline extends Error {}
 export class DriveError extends Error {
   constructor(status, reason) {
     super(`Drive ${status} ${reason}`);
@@ -11,6 +12,11 @@ export class DriveError extends Error {
     this.reason = reason;
   }
 }
+
+const request = (url, init) =>
+  fetch(url, init).catch(() => {
+    throw new Offline();
+  });
 
 let cached = null;
 export const forgetToken = () => {
@@ -20,7 +26,7 @@ export const forgetToken = () => {
 /** A short-lived key from the app's own server (worker/index.js). */
 async function token() {
   if (cached && cached.until > Date.now()) return cached.token;
-  const res = await fetch('/api/auth/token', { method: 'POST' });
+  const res = await request('/api/auth/token', { method: 'POST' });
   if (!res.ok || !res.headers.get('Content-Type')?.includes('application/json')) throw new DriveError(res.status, 'auth');
   const body = await res.json();
   if (!body.signedIn) throw new SignedOut();
@@ -29,7 +35,7 @@ async function token() {
 }
 
 async function call(url, init = {}, retry = true) {
-  const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${await token()}` } });
+  const res = await request(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${await token()}` } });
   if (res.ok) return res;
   if (res.status === 401 && retry) {
     forgetToken();
