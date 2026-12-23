@@ -40,8 +40,8 @@ describe('cleanupOrphanImages', () => {
     await saveRecipe({ ...emptyRecipe(), title: 'T', dishPhotoId: used });
     expect(await cleanupOrphanImages()).toBe(0);
     expect(await getImage(fresh)).toBeTruthy();
-    // three days later, the unsaved picture is removed but the used one stays
-    expect(await cleanupOrphanImages(Date.now() + 3 * 864e5)).toBe(1);
+    // a month later, the unsaved picture is removed but the used one stays
+    expect(await cleanupOrphanImages(Date.now() + 31 * 864e5)).toBe(1);
     expect(await getImage(fresh)).toBeUndefined();
     expect(await getImage(used)).toBeTruthy();
   });

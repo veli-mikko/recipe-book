@@ -47,7 +47,8 @@ export default function Welcome({ firstRun = false, onDone }) {
         <span className="welcome-icon" aria-hidden="true">📱</span>
         <div>
           <h2>{w.deviceTitle}</h2>
-          <p>{w.deviceText}</p>
+          <p>{isNewAddress() ? w.deviceText : w.deviceTextOld}</p>
+          <p><a href={lang === 'en' ? './tietosuoja#en' : './tietosuoja'}>{w.privacy}</a></p>
         </div>
       </section>
       <section className="panel welcome-point welcome-backup">

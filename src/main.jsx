@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom';
 import { I18nProvider } from './i18n.jsx';
 import App from './App.jsx';
 import { cleanupOrphanImages } from './lib/db.js';
+import { startSync } from './lib/sync.js';
 import './fonts.css';
 import './styles.css';
 
@@ -16,6 +17,7 @@ if (location.search) history.replaceState(null, '', location.pathname + (sharedU
 // Ask the browser to keep our data even when storage runs low.
 navigator.storage?.persist?.().catch(() => {});
 cleanupOrphanImages().catch(() => {});
+startSync().catch((e) => console.warn(e));
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

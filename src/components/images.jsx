@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getImage, putImage } from '../lib/db.js';
+import { getImage, onChange, putImage } from '../lib/db.js';
 import { shrinkPhoto, shrinkScreenshot } from '../lib/images.js';
 import { useI18n } from '../i18n.jsx';
 
@@ -9,13 +9,18 @@ export function useImageUrl(id) {
     if (!id) return setUrl(null);
     let objectUrl;
     let alive = true;
-    getImage(id).then((img) => {
-      if (!alive || !img) return;
-      objectUrl = URL.createObjectURL(img.blob);
-      setUrl(objectUrl);
-    });
+    const load = () =>
+      getImage(id).then((img) => {
+        if (!alive || !img || objectUrl) return;
+        objectUrl = URL.createObjectURL(img.blob);
+        setUrl(objectUrl);
+      });
+    load();
+    // A picture that is still on its way from Google Drive appears when it arrives.
+    const stop = onChange(() => !objectUrl && load());
     return () => {
       alive = false;
+      stop();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [id]);

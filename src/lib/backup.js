@@ -1,5 +1,5 @@
 // Saves everything (recipes and pictures) into one file, and restores from it.
-import { listRecipes, allImages, saveRecipe, putImageWithId, normaliseRecipe } from './db.js';
+import { listRecipes, allImages, restoreRecipe, putImageWithId, normaliseRecipe } from './db.js';
 import { blobToDataUrl, dataUrlToBlob } from './images.js';
 import { markBackupSaved } from './backupReminder.js';
 
@@ -45,8 +45,11 @@ export async function downloadBackup() {
   return true;
 }
 
-/** Adds the backup's recipes; a recipe with the same id is replaced by the backup's copy. */
-export async function restoreBackup(file) {
+/**
+ * Adds the backup's recipes. If some of them have been changed on this device after the backup was made,
+ * askReplace(count) decides whether the backup's versions replace them. Returns the number restored.
+ */
+export async function restoreBackup(file, askReplace = () => true) {
   const data = JSON.parse(await file.text());
   // Restoring onto an empty device adds nothing that is not already in the backup file,
   // so that file counts as the latest backup (dated when it was made).
@@ -58,10 +61,14 @@ export async function restoreBackup(file) {
       await putImageWithId(img.id, await dataUrlToBlob(img.dataUrl));
     }
   }
-  for (const r of recipes) await saveRecipe(r);
+  const here = new Map((await listRecipes()).map((r) => [r.id, r]));
+  const isNewerHere = (r) => here.get(r.id)?.updatedAt > r.updatedAt;
+  const newer = recipes.filter(isNewerHere).length;
+  const chosen = newer && !askReplace(newer) ? recipes.filter((r) => !isNewerHere(r)) : recipes;
+  for (const r of chosen) await restoreRecipe(r);
   if (wasEmpty) {
     const made = Date.parse(data.exportedAt);
     markBackupSaved(Number.isFinite(made) && made > 0 ? Math.min(made, Date.now()) : Date.now());
   }
-  return recipes.length;
+  return chosen.length;
 }

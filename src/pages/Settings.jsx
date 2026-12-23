@@ -7,6 +7,8 @@ import { relativeDay } from '../lib/time.js';
 import { DEFAULT_HELPER, getHelper, setHelper } from '../lib/importRecipe.js';
 import { formatBytes } from '../lib/images.js';
 import { FileButton } from '../components/images.jsx';
+import DrivePanel from '../components/DrivePanel.jsx';
+import { isNewAddress } from '../lib/move.js';
 
 export default function Settings() {
   const { t, lang } = useI18n();
@@ -38,6 +40,9 @@ export default function Settings() {
     <div className="form">
       <h1>{t('settings')}</h1>
 
+      {/* Google sign-in works only at the app's current address (worker/index.js). */}
+      {isNewAddress() && <DrivePanel />}
+
       <section className="panel" id="backup">
         <h2>{t('backup')}</h2>
         <p className="hint">{t('backupHint')}</p>
@@ -64,7 +69,7 @@ export default function Settings() {
             onFiles={async ([file]) => {
               setMsg('');
               try {
-                const n = await restoreBackup(file);
+                const n = await restoreBackup(file, (count) => confirm(t('restoreNewer', count)));
                 setMsg(t('importDone', n));
                 refreshStorage();
               } catch {

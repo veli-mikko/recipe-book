@@ -38,7 +38,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         // Google sign-in goes to the server (worker/index.js), not to the app's saved page.
-        navigateFallbackDenylist: [/^\/api\//],
+        // The privacy notice is a page of its own.
+        navigateFallbackDenylist: [/^\/api\//, /\/tietosuoja/],
       },
     }),
   ],
