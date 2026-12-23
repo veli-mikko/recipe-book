@@ -25,7 +25,7 @@ export const tourText = {
       'Kun olet lisännyt reseptejä, ne näkyvät tässä. Reseptin sisältä näet muunnelmat (esimerkiksi Pizza > Margarita) ja voit lisätä ainekset ostoslistalle 🛒.',
     menuTitle: 'Valikko',
     menuText:
-      'Valikosta löydät linkistä tuonnin, kielen vaihdon sekä asetukset ja varmuuskopion. Tee varmuuskopio usein, koska reseptit ovat vain tällä laitteella. Voit katsoa tämän kierroksen uudelleen valikon kohdasta ”Esittelykierros”.',
+      'Valikosta löydät linkistä tuonnin, kielen vaihdon sekä asetukset ja varmuuskopion. Tee varmuuskopio usein, jos reseptit ovat vain tällä laitteella. Voit katsoa tämän kierroksen uudelleen valikon kohdasta ”Esittelykierros”.',
   },
   en: {
     menuLink: 'Quick tour',
@@ -50,7 +50,7 @@ export const tourText = {
       'Your recipes will appear here once you add them. Inside a recipe you can see its variations (for example Pizza > Margherita) and add the ingredients to a shopping list 🛒.',
     menuTitle: 'Menu',
     menuText:
-      'The menu has import from a link, the language choice, and settings with backup. Back up often, because your recipes are only on this device. You can watch this tour again from “Quick tour” in the menu.',
+      'The menu has import from a link, the language choice, and settings with backup. Back up often if your recipes are only on this device. You can watch this tour again from “Quick tour” in the menu.',
   },
 };
 

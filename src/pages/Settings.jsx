@@ -7,6 +7,8 @@ import { relativeDay } from '../lib/time.js';
 import { DEFAULT_HELPER, getHelper, setHelper } from '../lib/importRecipe.js';
 import { formatBytes } from '../lib/images.js';
 import { FileButton } from '../components/images.jsx';
+import DrivePanel from '../components/DrivePanel.jsx';
+import { isNewAddress } from '../lib/move.js';
 
 export default function Settings() {
   const { t, lang } = useI18n();
@@ -33,10 +35,13 @@ export default function Settings() {
   useEffect(() => {
     if (state?.focus) document.getElementById(state.focus)?.scrollIntoView({ block: 'start' });
   }, [state]);
+  // Google sign-in is only for the app's current address; see worker/index.js.
 
   return (
     <div className="form">
       <h1>{t('settings')}</h1>
+
+      {isNewAddress() && <DrivePanel />}
 
       <section className="panel" id="backup">
         <h2>{t('backup')}</h2>

@@ -20,10 +20,13 @@ The old address https://kokkivihko.app/ works until 1 December 2027, so that peo
 
 ## Where is my data?
 
-Everything is stored **only on your device**, in the browser's storage (IndexedDB). Your recipes and pictures
-are never uploaded. The only thing that leaves the device is the address of a page you import from a link (see below).
-Use **Menu → Settings and backup → Save a backup** regularly. The backup file contains all recipes and
-pictures, and **Restore from a backup** brings them back, also on a new phone.
+Everything is stored on your device, in the browser's storage (IndexedDB). Two things can leave the device: the
+address of a page you import from a link (see below) and, only if you connect **Google Drive** in the settings, your
+recipes and pictures, which are copied to your own Drive so that your devices show the same recipes.
+The privacy notice is `public/tietosuoja.html`.
+
+If you do not use Google Drive, use **Menu → Settings and backup → Save a backup** regularly. The backup file
+contains all recipes and pictures, and **Restore from a backup** brings them back, also on a new phone.
 
 ## Install on your phone
 
@@ -55,8 +58,9 @@ npm run build    # production build into dist/
 Every push to `main` is published twice: Cloudflare builds it for https://kokkivihko.ohjelma.app (`wrangler.jsonc`),
 and `.github/workflows/deploy.yml` tests, builds and publishes it to GitHub Pages for the old address.
 The same build serves both; `src/lib/move.js` decides from the address whether to show the moving notice.
-Cloudflare also runs `worker/index.js`, the server part for Google sign-in (`/api/auth/*`). It is preparation for
-syncing recipes through the user's own Google Drive; the app does not use it yet. It needs `GOOGLE_CLIENT_ID` in
+Cloudflare also runs `worker/index.js`, the server part for Google sign-in (`/api/auth/*`). The sync itself runs in the
+browser: `src/lib/sync.js` (each device writes its own file and reads the others'; the latest change to a recipe
+stays), `src/lib/drive.js` and `src/lib/syncStore.js` (deletion marks). Sign-in needs `GOOGLE_CLIENT_ID` in
 `wrangler.jsonc` and `GOOGLE_CLIENT_SECRET` as a Secret in the Worker's settings in Cloudflare, never in the code.
 The build uses relative paths (`base: './'`), so it works both at the domain root and under `/recipe-book/`.
 The old custom domain is set in the repository's Settings → Pages.
@@ -64,4 +68,4 @@ The old custom domain is set in the repository's Settings → Pages.
 ## Licence
 
 The app's code is released under the [MIT licence](LICENSE): anyone may use, change and share it, as long as
-the licence text is kept. Your recipes are not part of the code and stay private on your device.
+the licence text is kept. Your recipes are not part of the code.

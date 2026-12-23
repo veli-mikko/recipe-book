@@ -1,0 +1,20 @@
+/* Same colours as the app (src/styles.css). */
+:root { font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #13294b; background: #f4f8fd; }
+body { margin: 0; }
+main { max-width: 42rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 16px 64px; overflow-wrap: anywhere; }
+nav { display: flex; justify-content: space-between; gap: 12px; }
+nav a { display: inline-block; padding: 10px 0; }
+a { color: #0b5cad; }
+h1 { font-size: 1.6rem; line-height: 1.2; color: #0a3270; margin: 24px 0 4px; }
+h2 { font-size: 1.1rem; color: #0a3270; margin: 24px 0 4px; }
+p { margin: 0; }
+ol { margin: 0; padding-left: 1.4rem; }
+.date { color: #5a6b84; margin-bottom: 12px; }
+article + article { border-top: 1px solid #dbe4f0; margin-top: 48px; }
+@media (prefers-color-scheme: dark) {
+  :root { color: #e8eef7; background: #0b1626; }
+  a { color: #7ab4f5; }
+  h1, h2 { color: #e8eef7; }
+  .date { color: #9fb1c9; }
+  article + article { border-color: #24395a; }
+}

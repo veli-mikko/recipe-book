@@ -1,5 +1,5 @@
 // Saves everything (recipes and pictures) into one file, and restores from it.
-import { listRecipes, allImages, saveRecipe, putImageWithId, normaliseRecipe } from './db.js';
+import { listRecipes, allImages, restoreRecipe, putImageWithId, normaliseRecipe } from './db.js';
 import { blobToDataUrl, dataUrlToBlob } from './images.js';
 import { markBackupSaved } from './backupReminder.js';
 
@@ -58,7 +58,7 @@ export async function restoreBackup(file) {
       await putImageWithId(img.id, await dataUrlToBlob(img.dataUrl));
     }
   }
-  for (const r of recipes) await saveRecipe(r);
+  for (const r of recipes) await restoreRecipe(r);
   if (wasEmpty) {
     const made = Date.parse(data.exportedAt);
     markBackupSaved(Number.isFinite(made) && made > 0 ? Math.min(made, Date.now()) : Date.now());

@@ -1,7 +1,9 @@
-// All data is stored in the browser's IndexedDB, on this device only.
+// All data is stored in the browser's IndexedDB on this device. If the user connects Google Drive,
+// sync.js also keeps a copy in the user's own Drive.
 import { openDB } from 'idb';
 import { newId } from './id.js';
 import { markDataChanged } from './backupReminder.js';
+import { allDeleted, deletedAt, markDeleted, unmarkDeleted } from './syncStore.js';
 
 const DB_NAME = 'recipe-book';
 let dbPromise;
@@ -91,12 +93,33 @@ export async function getRecipe(id) {
   return r ? normaliseRecipe(r) : undefined;
 }
 
+const time = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+
+/** A change always gets a later time than the version it replaces, even if another device's clock is ahead. */
 export async function saveRecipe(recipe) {
-  const r = { ...recipe, updatedAt: Date.now() };
-  await (await db()).put('recipes', r);
+  const d = await db();
+  const before = Math.max(time((await d.get('recipes', recipe.id))?.updatedAt), time(await deletedAt(recipe.id)));
+  const r = { ...recipe, updatedAt: Math.max(Date.now(), before + 1) };
+  await d.put('recipes', r);
+  await unmarkDeleted(r.id);
   markDataChanged();
   notify();
   return r;
+}
+
+/**
+ * Restores a recipe from a backup file. A recipe this device does not know keeps the time it was last
+ * changed, so that an old backup does not override newer changes made on the user's other devices.
+ */
+export async function restoreRecipe(recipe) {
+  const d = await db();
+  const existing = await d.get('recipes', recipe.id);
+  const known = existing ? existing.updatedAt !== recipe.updatedAt : Boolean(await deletedAt(recipe.id));
+  if (known || !time(recipe.updatedAt)) return saveRecipe(recipe);
+  await d.put('recipes', recipe);
+  markDataChanged();
+  notify();
+  return recipe;
 }
 
 /**
@@ -130,6 +153,8 @@ export function imageIdsOf(recipe) {
 export async function deleteRecipe(id) {
   const d = await db();
   const r = await d.get('recipes', id);
+  // The mark is written first: if the app closes in between, the next sync finishes the deletion.
+  await markDeleted({ [id]: Math.max(Date.now(), time(r?.updatedAt) + 1) });
   const tx = d.transaction(['recipes', 'images'], 'readwrite');
   if (r) for (const imgId of imageIdsOf(r)) tx.objectStore('images').delete(imgId);
   tx.objectStore('recipes').delete(id);
@@ -181,3 +206,52 @@ export async function cleanupOrphanImages(now = Date.now()) {
   if (orphans.length) await deleteImages(orphans);
   return orphans.length;
 }
+
+/** The recipes exactly as stored, in id order, and the deletion marks. Used by the Google Drive sync. */
+export async function syncSnapshot() {
+  const deleted = await allDeleted();
+  const recipes = (await (await db()).getAll('recipes')).filter((r) => !(deleted[r.id] >= time(r.updatedAt)));
+  return { recipes, deleted };
+}
+
+/**
+ * Merges recipes and deletion marks from another device. For each recipe the latest change stays,
+ * whether it was an edit or a deletion. Returns true when something changed on this device.
+ */
+export async function mergeFromSync({ recipes = [], deleted = {} }) {
+  await markDeleted(Object.fromEntries(Object.entries(deleted).filter(([, at]) => time(at))));
+  const marks = await allDeleted();
+  const d = await db();
+  const tx = d.transaction(['recipes', 'images'], 'readwrite');
+  const store = tx.objectStore('recipes');
+  let changed = false;
+  for (const raw of recipes) {
+    if (typeof raw?.id !== 'string' || !raw.id) continue;
+    const theirs = { ...normaliseRecipe(raw), updatedAt: time(raw.updatedAt) };
+    if (marks[theirs.id] >= theirs.updatedAt) continue;
+    const mine = await store.get(theirs.id);
+    const newer = !mine || theirs.updatedAt > time(mine.updatedAt) ? theirs : mine;
+    // Opening a recipe is not an edit, so the latest opening is kept separately.
+    const lastOpenedAt = Math.max(time(mine?.lastOpenedAt), time(theirs.lastOpenedAt)) || null;
+    if (newer === mine && lastOpenedAt === (mine.lastOpenedAt ?? null)) continue;
+    await store.put({ ...newer, lastOpenedAt });
+    changed = true;
+  }
+  for (const r of await store.getAll()) {
+    if (!(marks[r.id] >= time(r.updatedAt))) continue;
+    for (const imgId of imageIdsOf(r)) tx.objectStore('images').delete(imgId);
+    store.delete(r.id);
+    changed = true;
+  }
+  await tx.done;
+  if (changed) {
+    markDataChanged();
+    notify();
+  }
+  return changed;
+}
+
+/** Tells the open pages that pictures have arrived. */
+export const picturesArrived = notify;
+
+export const storedImageIds = async () => (await db()).getAllKeys('images');

@@ -12,6 +12,7 @@ const K_LAST = 'backupLastAt';
 const K_CHANGED = 'backupChangedSince';
 const K_DAYS = 'backupRemindDays';
 const K_SNOOZE = 'backupSnoozeUntil';
+const K_SYNCED = 'driveSyncedAt';
 
 const store = () => (typeof localStorage === 'undefined' ? null : localStorage);
 const num = (k) => {
@@ -58,6 +59,16 @@ export function markBackupSaved(now = Date.now()) {
   notify();
 }
 
+/**
+ * Google Drive sync keeps a copy outside this device, so no reminder is needed while it works.
+ * Null means that the sync was turned off.
+ */
+export function markSynced(now = Date.now()) {
+  if (now) store()?.setItem(K_SYNCED, String(now));
+  else store()?.removeItem(K_SYNCED);
+  notify();
+}
+
 /** "Later": hides the reminder for a few days. */
 export function snoozeReminder(now = Date.now()) {
   store()?.setItem(K_SNOOZE, String(now + SNOOZE_DAYS * DAY));
@@ -79,6 +90,8 @@ export function reminderDue(recipeCount, now = Date.now()) {
   if (!changed) return false;
   const snooze = num(K_SNOOZE);
   if (snooze && snooze > now) return false;
+  const synced = num(K_SYNCED);
+  if (synced && now - synced < days * DAY) return false;
   const since = lastBackupAt() ?? changed;
   return now - since >= days * DAY;
 }

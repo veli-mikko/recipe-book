@@ -48,6 +48,7 @@ export default function Welcome({ firstRun = false, onDone }) {
         <div>
           <h2>{w.deviceTitle}</h2>
           <p>{w.deviceText}</p>
+          <p><a href="./tietosuoja">{w.privacy}</a></p>
         </div>
       </section>
       <section className="panel welcome-point welcome-backup">
