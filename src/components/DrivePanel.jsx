@@ -150,7 +150,7 @@ export function useDriveNotice() {
   };
   if (s.phase === 'expired' || s.phase === 'mismatch') return { kind: s.phase };
   // A passing problem needs no attention; a lasting one does.
-  if (s.phase === 'error' && s.lastSync && Date.now() - s.lastSync > DAY) return { kind: 'error' };
+  if (s.phase === 'error' && Date.now() - (s.lastSync ?? s.connectedAt) > DAY) return { kind: 'error' };
   return fresh ? { kind: 'copies', count: fresh, markSeen } : null;
 }
 

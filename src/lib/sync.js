@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import {
   getImage,
   imageIdsOf,
+  joinFiles,
   longUnused,
   mergeFromSync,
   onChange,
@@ -15,17 +16,20 @@ import {
   putImageWithId,
   recordSynced,
   storedImageIds,
+  syncedVersions,
   syncSnapshot,
 } from './db.js';
 import { account, download, DriveError, folder, forgetToken, list, Offline, SignedOut, trash, upload } from './drive.js';
 import { newId } from './id.js';
 import { isNewAddress } from './move.js';
 import { markSynced } from './backupReminder.js';
-import { clearDeleted, clearMeta, getMeta, setMeta } from './syncStore.js';
+import { clearDeleted, clearMeta, getMeta, listCopies, setMeta } from './syncStore.js';
 
 const FORMAT = 1;
 const MINUTE = 60_000;
 const K_LOGIN = 'driveLoginStarted';
+/** Tells the app's other tabs about signing in and out. */
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('kokkivihko-drive');
 
 /**
  * phase: 'off' (not connected) | 'expired' | 'syncing' | 'ok' | 'offline' | 'mismatch' | 'error'
@@ -73,21 +77,23 @@ async function pull() {
   const files = await list('data');
   let problem = null;
   await mergeFromSync(); // finishes a deletion that was interrupted
+  const seen = { ...(await getMeta('seen')) };
+  const news = [];
   for (const f of files) {
-    const seen = (await getMeta('seen')) ?? {};
     if (f.md5Checksum && seen[f.id] === f.md5Checksum) continue;
     const text = await (await download(f.id)).text();
-    let data;
     try {
-      data = parse(text);
+      news.push(parse(text));
+      seen[f.id] = f.md5Checksum;
     } catch (e) {
       console.warn(e);
       problem = e instanceof NewerFormat ? 'newer' : (problem ?? 'partial');
-      continue;
     }
-    await mergeFromSync(data);
+  }
+  if (news.length) {
+    await mergeFromSync(joinFiles(news));
     // Marked as read only after the recipes are stored, so an interrupted merge is done again.
-    await setMeta('seen', { ...seen, [f.id]: f.md5Checksum });
+    await setMeta('seen', seen);
   }
   return { files, problem };
 }
@@ -97,12 +103,15 @@ async function checkSignedIn() {
   if (await getMeta('signedOut')) throw new SignedOut();
 }
 
+/** Returns true when something was sent. */
 async function push(files, root, snapshot) {
   const device = await deviceId();
   const own = files.find((f) => f.appProperties?.device === device);
   const text = JSON.stringify({ app: 'kokkivihko', version: FORMAT, ...snapshot });
   const digest = await hash(text);
-  if (own && (await getMeta('uploaded')) === digest) return;
+  // A damaged file of this device is written again.
+  const intact = own && (await getMeta('seen'))?.[own.id] === own.md5Checksum;
+  if (intact && (await getMeta('uploaded')) === digest) return false;
   await checkSignedIn();
   const saved = await upload(
     own
@@ -117,6 +126,7 @@ async function push(files, root, snapshot) {
   );
   await setMeta('seen', { ...(await getMeta('seen')), [saved.id]: saved.md5Checksum });
   await setMeta('uploaded', digest);
+  return true;
 }
 
 const extension = (type) => ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' })[type] ?? '';
@@ -129,7 +139,8 @@ async function syncPictures(root, { recipes }, mayRemove) {
   const remote = await list('image');
   const inDrive = new Map(remote.map((f) => [f.appProperties?.image, f.id]));
   const here = new Set(await storedImageIds());
-  const needed = new Map(recipes.flatMap((r) => imageIdsOf(r).map((id) => [id, r.title])));
+  const copies = (await listCopies()).map((c) => c.recipe);
+  const needed = new Map([...copies, ...recipes].flatMap((r) => imageIdsOf(r).map((id) => [id, r.title])));
   const work = [...needed.keys()].filter((id) => here.has(id) !== inDrive.has(id));
   let target = '';
   let failed = 0;
@@ -180,14 +191,25 @@ async function run() {
   if (!known) await clearDeleted();
   await setMeta('account', current);
   await clearMeta('signedOut');
-  set({ phase: 'syncing', email: current.email, picturesLeft: 0 });
-  const { files, problem } = await pull();
+  if (!known || signedOut) {
+    await setMeta('connectedAt', Date.now());
+    channel?.postMessage('signed-in');
+  }
+  set({ phase: 'syncing', email: current.email, picturesLeft: 0, connectedAt: await getMeta('connectedAt') });
+  let { files, problem } = await pull();
   const root = (await folder('root', 'Kokkivihko')).id;
   await setMeta('folder', root);
-  const snapshot = await syncSnapshot();
+  let snapshot = await syncSnapshot();
+  const agreed = await syncedVersions();
   // Recipes go before pictures: a picture whose recipe is not known yet could look unused to another device.
-  await push(files, root, snapshot);
-  await recordSynced(snapshot);
+  if (await push(files, root, snapshot)) {
+    // Another device may have sent its own change between the reading and the sending above. Reading again
+    // before anything is noted as agreed makes sure that at least one of the devices notices.
+    const late = await pull();
+    problem ??= late.problem;
+  }
+  await recordSynced(snapshot, agreed);
+  snapshot = await syncSnapshot();
   // While some device's file is unread, no picture can be said to be unused.
   const failed = await syncPictures(root, snapshot, !problem);
   await checkSignedIn();
@@ -244,7 +266,6 @@ export const loginStarted = () => localStorage.setItem(K_LOGIN, String(Date.now(
 /** On iPhone the sign-in can happen in a separate window, so the app checks by itself when it is shown again. */
 const loginPending = () => Date.now() - Number(localStorage.getItem(K_LOGIN)) < 15 * MINUTE;
 
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('kokkivihko-drive');
 function stopHere() {
   forgetToken();
   set({ phase: 'off' });
@@ -266,7 +287,7 @@ export async function signOut() {
 
 /** Starts using a different Google account; this device's recipes are copied there. */
 export async function switchAccount() {
-  await clearMeta('account', 'folder', 'seen', 'uploaded', 'lastSync', 'synced', 'unusedInDrive');
+  await clearMeta('account', 'folder', 'seen', 'uploaded', 'lastSync', 'synced', 'fromBackup', 'unusedInDrive');
   set({ folderId: undefined, lastSync: undefined });
   await sync();
 }
@@ -291,7 +312,10 @@ export async function startSync() {
   onChange(() => active() && soon(2000));
   // A change made just before the app is put away is sent at once.
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && timer && soon(0));
-  channel?.addEventListener('message', stopHere);
+  channel?.addEventListener('message', ({ data }) => {
+    if (data === 'signed-out') stopHere();
+    else if (!active()) sync();
+  });
   window.addEventListener('online', resume);
   document.addEventListener('visibilitychange', resume);
   setInterval(resume, 5 * MINUTE);
@@ -302,6 +326,7 @@ export async function startSync() {
       email: (await getMeta('account')).email,
       folderId: await getMeta('folder'),
       lastSync: await getMeta('lastSync'),
+      connectedAt: await getMeta('connectedAt'),
     });
   }
   if (isConnected || loginPending()) await sync();

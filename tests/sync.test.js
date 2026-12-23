@@ -315,6 +315,73 @@ describe('Google Drive sync', () => {
     expect(drive.live('image')).toHaveLength(3);
   });
 
+  it('notices a change that another device sends in the middle of a sync', async () => {
+    const [a, b] = [await device(), await device()];
+    const { id } = await a.add({ title: 'Pizza' });
+    for (const d of [a, b]) await d.sync();
+    await tick();
+    await a.edit(id, { title: 'From A' });
+    const real = globalThis.fetch;
+    let release;
+    vi.stubGlobal('fetch', async (url, init) => {
+      if (!release && String(url).includes('/upload/')) await new Promise((r) => (release = r));
+      return real(url, init);
+    });
+    const running = a.sync();
+    await vi.waitFor(() => expect(release).toBeTruthy());
+    await tick();
+    // B's change arrives in Drive after A has read the files but before A sends its own.
+    const bFile = drive.live('data').find((f) => JSON.parse(f.content).recipes[0].title === 'Pizza' && f !== drive.live('data')[0]);
+    const data = JSON.parse(bFile.content);
+    data.recipes[0] = { ...data.recipes[0], title: 'From B', updatedAt: Date.now() };
+    drive.save(bFile.id, {}, Buffer.from(JSON.stringify(data)), 'application/json');
+    release();
+    await running;
+    expect(await a.titles()).toEqual(['From B']);
+    expect(await a.copies()).toMatchObject([{ title: 'From A' }]);
+  });
+
+  it('agrees on one version when two different ones have the same time, and keeps the other', async () => {
+    const [a, b] = [await device(), await device()];
+    const r = await a.add({ title: 'Pizza' });
+    for (const d of [a, b]) await d.sync();
+    vi.useFakeTimers({ toFake: ['Date'], now: r.updatedAt + 1000 });
+    await a.edit(r.id, { title: 'A edit' });
+    await b.edit(r.id, { title: 'B edit' });
+    for (const d of [a, b, a, b]) await d.sync();
+    const [title] = await a.titles();
+    expect(await b.titles()).toEqual([title]);
+    const copies = [...(await a.copies()), ...(await b.copies())];
+    expect(copies.map((c) => c.title)).toEqual([title === 'A edit' ? 'B edit' : 'A edit']);
+  });
+
+  it('keeps the pictures of a safety copy', async () => {
+    const [a, b] = [await device(), await device()];
+    const { id } = await a.add({ title: 'Pizza' });
+    for (const d of [a, b]) await d.sync();
+    const pic = await b.picture('b-photo');
+    await tick();
+    await b.edit(id, { title: 'From B', dishPhotoId: pic });
+    await tick();
+    await a.edit(id, { title: 'From A' });
+    for (const d of [b, a]) await d.sync();
+    expect(await a.copies()).toMatchObject([{ title: 'From B' }]);
+    expect(await (await a.getPicture(pic)).blob.text()).toBe('b-photo');
+  });
+
+  it('makes no safety copies when an old backup or an abandoned device has older versions', async () => {
+    const [a, old, fresh] = [await device(), await device(), await device()];
+    const r = await a.add({ title: 'Pizza' });
+    for (const d of [a, old]) await d.sync();
+    await tick();
+    await a.edit(r.id, { title: 'Pizza 2' });
+    await a.sync();
+    await fresh.restore({ app: 'recipe-book', recipes: [r], images: [] });
+    await fresh.sync();
+    expect(await fresh.titles()).toEqual(['Pizza 2']);
+    expect(await fresh.copies()).toEqual([]);
+  });
+
   it('sends nothing after signing out, even with a key left in another tab', async () => {
     const a = await device();
     await a.sync();

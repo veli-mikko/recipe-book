@@ -146,6 +146,8 @@ export async function restoreRecipe(recipe) {
   if (known > time(recipe.updatedAt) || !time(recipe.updatedAt)) return saveRecipe(recipe);
   await d.put('recipes', recipe);
   await unmarkDeleted(recipe.id);
+  // The backup file has this version, so no safety copy is needed if another device has a newer one.
+  await setMeta('fromBackup', { ...(await getMeta('fromBackup')), [recipe.id]: recipe.updatedAt });
   markDataChanged();
   notify();
   return recipe;
@@ -191,8 +193,10 @@ export async function deleteRecipe(id) {
   // The mark is written first: if the app closes in between, the next sync finishes the deletion.
   await markDeleted({ [id]: Math.max(Date.now(), time(r?.updatedAt) + 1) });
   const usedElsewhere = await usedImageIds(id);
+  // With Google Drive, an edit on another device can still bring the recipe back, so the pictures stay for a while.
+  const keepPictures = Boolean(await getMeta('account'));
   const tx = d.transaction(['recipes', 'images'], 'readwrite');
-  if (r) for (const imgId of imageIdsOf(r)) if (!usedElsewhere.has(imgId)) tx.objectStore('images').delete(imgId);
+  if (r && !keepPictures) for (const imgId of imageIdsOf(r)) if (!usedElsewhere.has(imgId)) tx.objectStore('images').delete(imgId);
   tx.objectStore('recipes').delete(id);
   await tx.done;
   markDataChanged();
@@ -263,9 +267,42 @@ function sameContent(a, b) {
   return Boolean(a && b) && same(content(a), content(b));
 }
 
-/** Notes which version of each recipe (or deletion) is now in Drive. */
-export const recordSynced = ({ recipes, deleted }) =>
-  setMeta('synced', { ...deleted, ...Object.fromEntries(recipes.map((r) => [r.id, time(r.updatedAt)])) });
+/** When two versions have the same time, every device must choose the same one. */
+const firstOfEqual = (a, b) => (JSON.stringify(normaliseRecipe(a)) >= JSON.stringify(normaliseRecipe(b)) ? a : b);
+
+/** Which version of each recipe (or deletion) this device and Drive last agreed on. */
+export const syncedVersions = async () => (await getMeta('synced')) ?? {};
+
+/**
+ * Notes that a snapshot is now in Drive. `before` is what was agreed before it was sent; anything that has
+ * been agreed on since then came from another device and is newer.
+ */
+export async function recordSynced({ recipes, deleted }, before) {
+  const now = await syncedVersions();
+  const later = Object.fromEntries(Object.entries(now).filter(([id, at]) => at !== before[id]));
+  await setMeta('synced', { ...deleted, ...Object.fromEntries(recipes.map((r) => [r.id, time(r.updatedAt)])), ...later });
+}
+
+/** Joins the files of several devices: the latest version of each recipe, or its deletion. */
+export function joinFiles(files) {
+  const recipes = new Map();
+  const deleted = {};
+  for (const f of files) {
+    for (const [id, at] of Object.entries(f.deleted ?? {})) if (time(at) > (deleted[id] ?? 0)) deleted[id] = at;
+    for (const r of f.recipes ?? []) {
+      if (typeof r?.id !== 'string' || !r.id) continue;
+      const other = recipes.get(r.id);
+      let best = r;
+      if (other) {
+        const [a, b] = [time(r.updatedAt), time(other.updatedAt)];
+        best = a === b ? firstOfEqual(r, other) : a > b ? r : other;
+      }
+      const lastOpenedAt = Math.max(time(r.lastOpenedAt), time(other?.lastOpenedAt)) || null;
+      recipes.set(r.id, { ...best, lastOpenedAt });
+    }
+  }
+  return { recipes: [...recipes.values()], deleted };
+}
 
 /**
  * Merges recipes and deletion marks from another device. For each recipe the latest change stays,
@@ -284,7 +321,8 @@ export async function mergeFromSync({ recipes = [], deleted = {} } = {}) {
 
   const d = await db();
   const marks = await allDeleted();
-  const synced = (await getMeta('synced')) ?? {};
+  const synced = await syncedVersions();
+  const fromBackup = (await getMeta('fromBackup')) ?? {};
   const stored = new Map((await d.getAll('recipes')).map((r) => [r.id, r]));
   const copies = [];
   const wins = new Map(); // id → the time of the local version it replaces
@@ -294,10 +332,13 @@ export async function mergeFromSync({ recipes = [], deleted = {} } = {}) {
     const mark = marks[id] ?? 0;
     const mine = stored.has(id) && storedTime > mark ? stored.get(id) : null;
     const myTime = Math.max(storedTime, mark);
-    const win = their.time > myTime || (!stored.has(id) && !mark) || (their.time === myTime && !their.recipe && mine);
+    const differs = !sameContent(mine, their.recipe);
+    let win = their.time > myTime || (!stored.has(id) && !mark);
+    // The same time on two different versions: a deletion stays, and of two edits every device picks the same one.
+    if (their.time === myTime && mine && differs) win = !their.recipe || firstOfEqual(mine, their.recipe) !== mine;
     const loser = win ? mine : their.recipe;
-    const bothChanged = myTime && myTime !== their.time && myTime !== synced[id] && their.time !== synced[id];
-    if (bothChanged && loser && !sameContent(loser, win ? their.recipe : mine)) copies.push(loser);
+    const bothChanged = myTime && myTime !== synced[id] && (their.time === myTime || their.time !== synced[id]);
+    if (bothChanged && loser && differs && !(loser === mine && fromBackup[id] === myTime)) copies.push(loser);
     if (win) {
       wins.set(id, storedTime);
       agreed[id] = their.time;
