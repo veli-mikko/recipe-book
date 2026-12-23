@@ -6,6 +6,8 @@ import { StoredImage } from '../components/images.jsx';
 import { relativeDay } from '../lib/time.js';
 import { setTourPending, tourPending } from '../tourText.js';
 import { startTour, stopTour } from '../lib/tour.js';
+import MovedHere from '../components/MovedHere.jsx';
+import { isNewAddress } from '../lib/move.js';
 import ClipboardOffer from '../components/ClipboardOffer.jsx';
 import BackupReminder, { useBackupReminderDue } from '../components/BackupReminder.jsx';
 
@@ -33,7 +35,7 @@ function matches(r, q) {
   return q.toLowerCase().split(/\s+/).every((w) => hay.includes(w));
 }
 
-export default function RecipeList() {
+export default function RecipeList({ moveNotice = false }) {
   const { t, lang } = useI18n();
   const recipes = useRecipes();
   const [query, setQuery] = useState(() => sessionStorage.getItem('q') ?? '');
@@ -84,9 +86,10 @@ export default function RecipeList() {
 
   return (
     <>
-      {/* One bar at a time: while a backup is due, the reminder replaces the "Paste link" bar. */}
-      <ClipboardOffer hold={!!wantTour || backupDue} />
-      <BackupReminder recipeCount={recipes?.length} hold={!!wantTour} />
+      {/* One bar at a time: the notice about the new address (drawn in App) comes first, then a due
+          backup reminder, then the "Paste link" bar. */}
+      <ClipboardOffer hold={!!wantTour || backupDue || moveNotice} />
+      {!moveNotice && <BackupReminder recipeCount={recipes?.length} hold={!!wantTour} />}
       <div data-tour="search">
       <input
         type="search"
@@ -153,6 +156,7 @@ export default function RecipeList() {
       )}
 
       {recipes && recipes.length === 0 && <p className="empty">{t('noRecipes')}</p>}
+      {recipes && recipes.length === 0 && isNewAddress() && <MovedHere />}
       {recipes && recipes.length > 0 && shown.length === 0 && <p className="empty">{t('noMatches')}</p>}
 
       <ul className="cards">

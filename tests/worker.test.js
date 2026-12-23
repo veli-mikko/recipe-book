@@ -20,6 +20,14 @@ describe('helper server', () => {
     expect(fetch).toHaveBeenCalledWith('https://site.fi/r', expect.anything());
   });
 
+  it('serves the app at its new address', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>ok</html>', { headers: { 'content-type': 'text/html' } })));
+    const res = await call({ Origin: 'https://kokkivihko.ohjelma.app' });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://kokkivihko.ohjelma.app');
+    expect((await call({ Origin: 'https://other.ohjelma.app' })).status).toBe(403);
+  });
+
   it('also serves the app at kokkivihko.app', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>ok</html>', { headers: { 'content-type': 'text/html' } })));
     const res = await call({ Origin: 'https://kokkivihko.app' });

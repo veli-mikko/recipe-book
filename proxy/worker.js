@@ -4,7 +4,12 @@
 // into the app: Menu → Settings and backup → Link import helper server.
 
 // The app's own addresses. Only pages served from these may use the helper.
-const ALLOWED_ORIGINS = ['https://kokkivihko.app', 'https://veli-mikko.github.io'];
+const ALLOWED_ORIGINS = [
+  'https://kokkivihko.ohjelma.app',
+  // The old addresses, in use until the move ends (1 December 2027).
+  'https://kokkivihko.app',
+  'https://veli-mikko.github.io',
+];
 
 export default {
   async fetch(request) {

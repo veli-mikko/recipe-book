@@ -2,8 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Relative paths, so the same build works at https://kokkivihko.app/ and at the old
-// https://veli-mikko.github.io/recipe-book/ address.
+// Relative paths, so the same build works at https://kokkivihko.ohjelma.app/ and at the old
+// https://kokkivihko.app/ and https://veli-mikko.github.io/recipe-book/ addresses.
 const base = './';
 
 export default defineConfig({
