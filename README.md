@@ -2,7 +2,10 @@
 
 Kokkivihko ("cook's notebook" in Finnish) is a personal recipe collection that works on your phone like an app (a PWA, "progressive web app").
 
-**Open the app:** https://kokkivihko.app/ (the old address https://veli-mikko.github.io/recipe-book/ forwards there)
+**Open the app:** https://kokkivihko.ohjelma.app/
+
+The old address https://kokkivihko.app/ works until 1 December 2027, so that people can move their recipes
+(it shows how). Recipes are stored per web address, so they do not follow by themselves.
 
 ## What it does
 
@@ -49,9 +52,11 @@ npm test         # unit tests
 npm run build    # production build into dist/
 ```
 
-Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`.
+Every push to `main` is published twice: Cloudflare builds it for https://kokkivihko.ohjelma.app (`wrangler.jsonc`),
+and `.github/workflows/deploy.yml` tests, builds and publishes it to GitHub Pages for the old address.
+The same build serves both; `src/lib/move.js` decides from the address whether to show the moving notice.
 The build uses relative paths (`base: './'`), so it works both at the domain root and under `/recipe-book/`.
-The custom domain is set in the repository's Settings → Pages.
+The old custom domain is set in the repository's Settings → Pages.
 
 ## Licence
 

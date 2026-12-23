@@ -24,7 +24,7 @@ Test it: open **Import from link** in the app and paste the address of a recipe 
 - The free plan allows 100,000 requests a day, far more than you need, and never costs money.
 - Cloudflare sees the addresses of the recipe pages you import. Nothing else from the app is sent.
 - The helper only answers requests that come from the app's own address
-  (`https://kokkivihko.app` and the old `https://veli-mikko.github.io`). This stops other websites from using it, but it is not a lock: someone who
+  (`https://kokkivihko.ohjelma.app`, and the old `https://kokkivihko.app` and `https://veli-mikko.github.io`). This stops other websites from using it, but it is not a lock: someone who
   knows the worker address could fake that. The address of the owner's helper is built into the app's public code,
   so the worst case is that someone uses up the free daily limit; it can never cost money.
 - If you run your own copy of the app, set your own address in `DEFAULT_HELPER` (`src/lib/importRecipe.js`)

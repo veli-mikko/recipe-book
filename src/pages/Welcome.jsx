@@ -2,6 +2,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { LANGS, useI18n } from '../i18n.jsx';
 import { markWelcomeSeen, welcomeText } from '../welcomeText.js';
 import { setTourPending } from '../tourText.js';
+import { isNewAddress } from '../lib/move.js';
+import MovedHere from '../components/MovedHere.jsx';
 import './welcome.css';
 
 // Shown automatically the first time the app is opened (firstRun), and later from the menu.
@@ -32,6 +34,7 @@ export default function Welcome({ firstRun = false, onDone }) {
       </div>
       <h1>{w.title}</h1>
       <p className="welcome-intro">{w.intro}</p>
+      {firstRun && isNewAddress() && <MovedHere onRestore={() => finish('/settings', { focus: 'backup' })} />}
 
       <section className="panel welcome-point">
         <span className="welcome-icon" aria-hidden="true">📚</span>

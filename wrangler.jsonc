@@ -1,0 +1,13 @@
+// Publishes the built app (dist/) to https://kokkivihko.ohjelma.app on Cloudflare.
+// Cloudflare runs this after every push to main. The custom_domain line makes Cloudflare
+// create the DNS record and the security certificate by itself.
+// The old address, https://kokkivihko.app, is still published by GitHub Pages (.github/workflows/deploy.yml).
+{
+  "name": "kokkivihko",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "kokkivihko.ohjelma.app", "custom_domain": true }],
+  // Only one address: recipes are stored per address, so a second one would only cause confusion.
+  "workers_dev": false,
+  "preview_urls": false
+}
