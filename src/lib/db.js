@@ -95,23 +95,38 @@ export async function getRecipe(id) {
 
 const time = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
 
-/** A change always gets a later time than the version it replaces, even if another device's clock is ahead. */
-export async function saveRecipe(recipe) {
-  const d = await db();
-  const before = Math.max(time((await d.get('recipes', recipe.id))?.updatedAt), time(await deletedAt(recipe.id)));
-  const r = { ...recipe, updatedAt: Math.max(Date.now(), before + 1) };
-  await d.put('recipes', r);
-  await unmarkDeleted(r.id);
+/**
+ * A change always gets a later time than the version it replaces, even if another device's clock is ahead.
+ * In that case the time gets a random part, so that two devices do not give the same time to different changes.
+ */
+function laterThan(before) {
+  const now = Date.now();
+  return now > before ? now : before + 1 + Math.floor(Math.random() * 1000);
+}
+
+/**
+ * Saves what `change` makes of the recipe as it is stored now (undefined: nothing is saved). Reading and
+ * writing are one step, so a version that a sync brings at the same moment is not written over unnoticed.
+ */
+async function change(id, make) {
+  const mark = time(await deletedAt(id));
+  const tx = (await db()).transaction('recipes', 'readwrite');
+  const stored = await tx.store.get(id);
+  const made = make(stored && normaliseRecipe(stored));
+  const r = made && { ...made, updatedAt: laterThan(Math.max(time(stored?.updatedAt), mark)) };
+  if (r) tx.store.put(r);
+  await tx.done;
+  if (!r) return undefined;
+  await unmarkDeleted(id);
   markDataChanged();
   notify();
   return r;
 }
 
+export const saveRecipe = (recipe) => change(recipe.id, () => recipe);
+
 /** Changes some fields of a recipe as it is stored now, so a page that shows an older version cannot bring it back. */
-export async function updateRecipe(id, patch) {
-  const r = await getRecipe(id);
-  return r && saveRecipe({ ...r, ...patch });
-}
+export const updateRecipe = (id, patch) => change(id, (r) => r && { ...r, ...patch });
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -121,17 +136,19 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * If both changed the same field, the page wins and the other version is kept as a safety copy.
  */
 export async function saveEdited(recipe, base) {
-  const current = await getRecipe(recipe.id);
-  if (!current || !base || current.updatedAt === base.updatedAt) return saveRecipe(recipe);
-  const result = { ...current };
-  let clash = false;
-  for (const k of Object.keys(recipe)) {
-    if (['updatedAt', 'lastOpenedAt'].includes(k) || same(recipe[k], base[k])) continue;
-    if (!same(current[k], base[k]) && !same(current[k], recipe[k])) clash = true;
-    result[k] = recipe[k];
-  }
-  if (clash) await addCopies([current]);
-  return saveRecipe(result);
+  let replaced;
+  const saved = await change(recipe.id, (current) => {
+    if (!current || !base || current.updatedAt === base.updatedAt) return recipe;
+    const result = { ...current };
+    for (const k of Object.keys(recipe)) {
+      if (['updatedAt', 'lastOpenedAt'].includes(k) || same(recipe[k], base[k])) continue;
+      if (!same(current[k], base[k]) && !same(current[k], recipe[k])) replaced = current;
+      result[k] = recipe[k];
+    }
+    return result;
+  });
+  if (replaced) await addCopies([replaced]);
+  return saved;
 }
 
 /**
@@ -147,7 +164,10 @@ export async function restoreRecipe(recipe) {
   await d.put('recipes', recipe);
   await unmarkDeleted(recipe.id);
   // The backup file has this version, so no safety copy is needed if another device has a newer one.
-  await setMeta('fromBackup', { ...(await getMeta('fromBackup')), [recipe.id]: recipe.updatedAt });
+  // That does not hold for a version that was already here: it can be a change that is not in Drive yet.
+  if (time(existing?.updatedAt) !== time(recipe.updatedAt)) {
+    await setMeta('fromBackup', { ...(await getMeta('fromBackup')), [recipe.id]: recipe.updatedAt });
+  }
   markDataChanged();
   notify();
   return recipe;
@@ -270,6 +290,12 @@ function sameContent(a, b) {
 /** When two versions have the same time, every device must choose the same one. */
 const firstOfEqual = (a, b) => (JSON.stringify(normaliseRecipe(a)) >= JSON.stringify(normaliseRecipe(b)) ? a : b);
 
+/** Recipe id → the time of its version, or of its deletion. */
+export const versionsOf = ({ recipes, deleted }) => ({
+  ...deleted,
+  ...Object.fromEntries(recipes.map((r) => [r.id, time(r.updatedAt)])),
+});
+
 /** Which version of each recipe (or deletion) this device and Drive last agreed on. */
 export const syncedVersions = async () => (await getMeta('synced')) ?? {};
 
@@ -277,10 +303,10 @@ export const syncedVersions = async () => (await getMeta('synced')) ?? {};
  * Notes that a snapshot is now in Drive. `before` is what was agreed before it was sent; anything that has
  * been agreed on since then came from another device and is newer.
  */
-export async function recordSynced({ recipes, deleted }, before) {
+export async function recordSynced(snapshot, before) {
   const now = await syncedVersions();
   const later = Object.fromEntries(Object.entries(now).filter(([id, at]) => at !== before[id]));
-  await setMeta('synced', { ...deleted, ...Object.fromEntries(recipes.map((r) => [r.id, time(r.updatedAt)])), ...later });
+  await setMeta('synced', { ...versionsOf(snapshot), ...later });
 }
 
 /** Joins the files of several devices: the latest version of each recipe, or its deletion. */
@@ -308,8 +334,11 @@ export function joinFiles(files) {
  * Merges recipes and deletion marks from another device. For each recipe the latest change stays,
  * whether it was an edit or a deletion. If both devices had changed it since they last agreed, the
  * version that does not stay is kept as a safety copy.
+ *
+ * `known`: the versions of this device that the other device had already read when it wrote its file.
+ * `own`: the data is from this device's own file, so it is only an older version of what is here.
  */
-export async function mergeFromSync({ recipes = [], deleted = {} } = {}) {
+export async function mergeFromSync({ recipes = [], deleted = {} } = {}, { known = {}, own = false } = {}) {
   const theirs = new Map();
   for (const raw of recipes) {
     if (typeof raw?.id !== 'string' || !raw.id) continue;
@@ -337,8 +366,12 @@ export async function mergeFromSync({ recipes = [], deleted = {} } = {}) {
     // The same time on two different versions: a deletion stays, and of two edits every device picks the same one.
     if (their.time === myTime && mine && differs) win = !their.recipe || firstOfEqual(mine, their.recipe) !== mine;
     const loser = win ? mine : their.recipe;
-    const bothChanged = myTime && myTime !== synced[id] && (their.time === myTime || their.time !== synced[id]);
-    if (bothChanged && loser && differs && !(loser === mine && fromBackup[id] === myTime)) copies.push(loser);
+    // A version from a backup file is old, so replacing it with a newer one is no conflict. A deletion is.
+    const backup = their.recipe ? fromBackup[id] : undefined;
+    const mineKnown = [synced[id], known[id]].includes(myTime) || (win && myTime === backup);
+    const theirsKnown = their.time !== myTime && their.time === (synced[id] ?? backup);
+    const noConflict = own || !myTime || mineKnown || theirsKnown;
+    if (!noConflict && loser && differs) copies.push(loser);
     if (win) {
       wins.set(id, storedTime);
       agreed[id] = their.time;
@@ -379,7 +412,7 @@ export async function mergeFromSync({ recipes = [], deleted = {} } = {}) {
     markDataChanged();
     notify();
   }
-  if (editedMeanwhile) await mergeFromSync({ recipes, deleted });
+  if (editedMeanwhile) await mergeFromSync({ recipes, deleted }, { known, own });
 }
 
 /** Tells the open pages that pictures have arrived. */

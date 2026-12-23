@@ -278,6 +278,7 @@ describe('Google Drive sync', () => {
     // The same backup on both devices, before Drive. On B it was restored later by an older app, which gave it a new time.
     const r = await a.add({ title: 'Pizza' });
     const kept = await a.add({ title: 'Soup' });
+    await tick();
     await a.edit(r.id, { title: 'Edited on the phone' });
     await tick();
     await b.add({ ...r, title: 'Pizza' });
@@ -377,6 +378,87 @@ describe('Google Drive sync', () => {
     await a.edit(r.id, { title: 'Pizza 2' });
     await a.sync();
     await fresh.restore({ app: 'recipe-book', recipes: [r], images: [] });
+    await fresh.sync();
+    expect(await fresh.titles()).toEqual(['Pizza 2']);
+    expect(await fresh.copies()).toEqual([]);
+  });
+
+  it('makes no safety copy when the other device had already read the change, even if a sync was cut off', async () => {
+    const [phone, computer] = [await device(), await device()];
+    const { id } = await phone.add({ title: 'v1' });
+    for (const d of [phone, computer]) await d.sync();
+    await tick();
+    await phone.edit(id, { title: 'v2' });
+    const real = globalThis.fetch;
+    let sent = false;
+    vi.stubGlobal('fetch', async (url, init) => {
+      if (sent) throw new TypeError('offline');
+      const res = await real(url, init);
+      sent = String(url).includes('/upload/');
+      return res;
+    });
+    await phone.sync();
+    expect(sent).toBe(true);
+    vi.stubGlobal('fetch', real);
+    await computer.sync();
+    await tick();
+    await computer.edit(id, { title: 'v3' });
+    await computer.sync();
+    await phone.sync();
+    expect(await phone.titles()).toEqual(['v3']);
+    expect(await phone.copies()).toEqual([]);
+    expect(await computer.copies()).toEqual([]);
+  });
+
+  it('keeps a copy of each losing change when three devices changed the same recipe', async () => {
+    const [a, b, c] = [await device(), await device(), await device()];
+    const { id } = await a.add({ title: 'Pizza' });
+    for (const d of [a, b, c]) await d.sync();
+    for (const [d, title] of [[a, 'A'], [b, 'B'], [c, 'C']]) {
+      await tick();
+      await d.edit(id, { title });
+    }
+    for (const d of [b, c, a, b, c]) await d.sync();
+    for (const d of [a, b, c]) expect(await d.titles()).toEqual(['C']);
+    const copies = (await Promise.all([a.copies(), b.copies(), c.copies()])).flat().map((r) => r.title);
+    expect(new Set(copies)).toEqual(new Set(['A', 'B']));
+  });
+
+  it('keeps a copy when a recipe restored from a backup had been deleted in Drive', async () => {
+    const [a, fresh] = [await device(), await device()];
+    const r = await a.add({ title: 'Pizza' });
+    await a.sync();
+    await tick();
+    await a.remove(r.id);
+    await a.sync();
+    await fresh.restore({ app: 'recipe-book', recipes: [r], images: [] });
+    await fresh.sync();
+    expect(await fresh.titles()).toEqual([]);
+    expect(await fresh.copies()).toMatchObject([{ title: 'Pizza' }]);
+  });
+
+  it('keeps a copy of the losing change also when a backup was restored over the same version', async () => {
+    const [a, b] = [await device(), await device()];
+    const { id } = await a.add({ title: 'Pizza' });
+    for (const d of [a, b]) await d.sync();
+    await tick();
+    await b.edit(id, { title: 'B' });
+    await tick();
+    const mine = await a.edit(id, { title: 'A' });
+    await b.sync();
+    await a.restore({ app: 'recipe-book', recipes: [mine], images: [] });
+    for (const d of [a, b]) await d.sync();
+    for (const d of [a, b]) expect(await d.titles()).toEqual(['A']);
+    expect([...(await a.copies()), ...(await b.copies())].map((r) => r.title)).toContain('B');
+  });
+
+  it('makes no safety copy of a backup version that was edited before connecting', async () => {
+    const [a, fresh] = [await device(), await device()];
+    const r = await a.add({ title: 'Pizza' });
+    await a.sync();
+    await fresh.restore({ app: 'recipe-book', recipes: [r], images: [] });
+    await tick();
+    await fresh.edit(r.id, { title: 'Pizza 2' });
     await fresh.sync();
     expect(await fresh.titles()).toEqual(['Pizza 2']);
     expect(await fresh.copies()).toEqual([]);

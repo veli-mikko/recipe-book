@@ -18,6 +18,7 @@ import {
   storedImageIds,
   syncedVersions,
   syncSnapshot,
+  versionsOf,
 } from './db.js';
 import { account, download, DriveError, folder, forgetToken, list, Offline, SignedOut, trash, upload } from './drive.js';
 import { newId } from './id.js';
@@ -66,15 +67,25 @@ function parse(text) {
   const data = JSON.parse(text);
   if (data?.app !== 'kokkivihko' || !Array.isArray(data.recipes)) throw new Error('not a Kokkivihko file');
   if (data.version > FORMAT) throw new NewerFormat();
-  return { recipes: data.recipes, deleted: data.deleted && typeof data.deleted === 'object' ? data.deleted : {} };
+  return {
+    recipes: data.recipes,
+    deleted: data.deleted && typeof data.deleted === 'object' ? data.deleted : {},
+    read: Array.isArray(data.read) ? data.read : [],
+  };
 }
 
 /**
  * Reads the device files that have changed and merges them into this device's recipes. A file that cannot
  * be read does not stop the others; `problem` tells about it.
+ *
+ * At the first sync the files are joined before they are compared with this device's recipes, so that old
+ * versions in the file of a device no longer in use do not look like changes. After that each file is
+ * compared by itself, so that a change on each of three devices is noticed.
  */
-async function pull() {
-  const files = await list('data');
+async function pull(first = false) {
+  const device = await deviceId();
+  const isOwn = (f) => f.appProperties?.device === device;
+  const files = (await list('data')).sort((a, b) => isOwn(b) - isOwn(a));
   let problem = null;
   await mergeFromSync(); // finishes a deletion that was interrupted
   const seen = { ...(await getMeta('seen')) };
@@ -83,7 +94,7 @@ async function pull() {
     if (f.md5Checksum && seen[f.id] === f.md5Checksum) continue;
     const text = await (await download(f.id)).text();
     try {
-      news.push(parse(text));
+      news.push({ ...parse(text), own: isOwn(f), sum: f.md5Checksum });
       seen[f.id] = f.md5Checksum;
     } catch (e) {
       console.warn(e);
@@ -91,7 +102,16 @@ async function pull() {
     }
   }
   if (news.length) {
-    await mergeFromSync(joinFiles(news));
+    if (first) await mergeFromSync(joinFiles(news));
+    else {
+      for (const f of news) {
+        // This device's file has news only if its last sending was interrupted before the answer came.
+        if (f.own) await setMeta('sent', { sum: f.sum, versions: versionsOf(f) });
+        const sent = await getMeta('sent');
+        const known = sent?.sum && f.read.includes(sent.sum) ? sent.versions : {};
+        await mergeFromSync(f, { known, own: f.own });
+      }
+    }
     // Marked as read only after the recipes are stored, so an interrupted merge is done again.
     await setMeta('seen', seen);
   }
@@ -107,12 +127,14 @@ async function checkSignedIn() {
 async function push(files, root, snapshot) {
   const device = await deviceId();
   const own = files.find((f) => f.appProperties?.device === device);
-  const text = JSON.stringify({ app: 'kokkivihko', version: FORMAT, ...snapshot });
-  const digest = await hash(text);
+  const digest = await hash(JSON.stringify({ version: FORMAT, ...snapshot }));
   // A damaged file of this device is written again.
   const intact = own && (await getMeta('seen'))?.[own.id] === own.md5Checksum;
   if (intact && (await getMeta('uploaded')) === digest) return false;
   await checkSignedIn();
+  // `read` tells the other devices which of their files this one had read. It is not a reason to send anything.
+  const read = Object.values((await getMeta('seen')) ?? {}).filter(Boolean);
+  const text = JSON.stringify({ app: 'kokkivihko', version: FORMAT, ...snapshot, read });
   const saved = await upload(
     own
       ? {}
@@ -125,6 +147,7 @@ async function push(files, root, snapshot) {
     own?.id,
   );
   await setMeta('seen', { ...(await getMeta('seen')), [saved.id]: saved.md5Checksum });
+  await setMeta('sent', { sum: saved.md5Checksum, versions: versionsOf(snapshot) });
   await setMeta('uploaded', digest);
   return true;
 }
@@ -186,17 +209,16 @@ async function run() {
     set({ phase: 'mismatch', email: current.email, previous: known.email });
     return;
   }
+  const justSignedIn = !known || signedOut || loginPending();
   localStorage.removeItem(K_LOGIN);
   // The first sync with an account joins both collections: what was deleted here earlier is not deleted there.
   if (!known) await clearDeleted();
   await setMeta('account', current);
   await clearMeta('signedOut');
-  if (!known || signedOut) {
-    await setMeta('connectedAt', Date.now());
-    channel?.postMessage('signed-in');
-  }
+  if (!known || signedOut) await setMeta('connectedAt', Date.now());
+  if (justSignedIn) channel?.postMessage('signed-in');
   set({ phase: 'syncing', email: current.email, picturesLeft: 0, connectedAt: await getMeta('connectedAt') });
-  let { files, problem } = await pull();
+  let { files, problem } = await pull(!known);
   const root = (await folder('root', 'Kokkivihko')).id;
   await setMeta('folder', root);
   let snapshot = await syncSnapshot();
@@ -287,7 +309,7 @@ export async function signOut() {
 
 /** Starts using a different Google account; this device's recipes are copied there. */
 export async function switchAccount() {
-  await clearMeta('account', 'folder', 'seen', 'uploaded', 'lastSync', 'synced', 'fromBackup', 'unusedInDrive');
+  await clearMeta('account', 'folder', 'seen', 'uploaded', 'lastSync', 'synced', 'sent', 'fromBackup', 'unusedInDrive');
   set({ folderId: undefined, lastSync: undefined });
   await sync();
 }
