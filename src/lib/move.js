@@ -56,7 +56,7 @@ function checkNewAddress() {
   });
 }
 
-/** [show the notice?, hide it for a week] */
+/** [has the new address answered?, show the notice?, hide it for a week] */
 export function useMoveNotice() {
   const [ready, setReady] = useState(() => isOldAddress() && read(K_READY) === '1');
   const [snoozed, setSnoozed] = useState(() => moveSnoozed());
@@ -75,5 +75,5 @@ export function useMoveNotice() {
     snoozeMove();
     setSnoozed(true);
   };
-  return [ready && !snoozed, later];
+  return [ready, ready && !snoozed, later];
 }

@@ -12,15 +12,17 @@ export default function Move() {
   const w = moveText[lang] ?? moveText.en;
   const recipes = useRecipes();
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(null); // null = not tried, false = cancelled or unsure
   const [copied, setCopied] = useState(false);
   const empty = recipes?.length === 0;
 
   const save = async () => {
     setBusy(true);
-    setSaved(false);
+    setSaved(null);
     try {
       setSaved(await downloadBackup());
+    } catch {
+      setSaved(false);
     } finally {
       setBusy(false);
     }
@@ -44,7 +46,7 @@ export default function Move() {
     <div className="form">
       <h1>{w.title}</h1>
       <p>{w.intro}</p>
-      <p className="notice"><strong>{deadlinePassed() ? w.deadlineLate : w.deadline}</strong></p>
+      {recipes && !empty && <p className="notice"><strong>{deadlinePassed() ? w.deadlineLate : w.deadline}</strong></p>}
       {recipes && <p>{empty ? w.empty : w.count(recipes.length)}</p>}
       {empty ? (
         addressButtons
@@ -56,7 +58,8 @@ export default function Move() {
             <div className="row">
               <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>💾 {t('exportBackup')}</button>
             </div>
-            {saved && <p className="notice" role="status">✓ {w.saved}</p>}
+            {saved === true && <p className="notice" role="status">✓ {w.saved}</p>}
+            {saved === false && <p className="notice notice-error" role="status">{w.notSaved}</p>}
           </section>
           <section className="panel">
             <h2>{w.s2}</h2>

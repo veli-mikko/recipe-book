@@ -10,7 +10,7 @@ import Settings from './pages/Settings.jsx';
 import Welcome from './pages/Welcome.jsx';
 import Move from './pages/Move.jsx';
 import MoveNotice from './components/MoveNotice.jsx';
-import { isOldAddress, useMoveNotice } from './lib/move.js';
+import { useMoveNotice } from './lib/move.js';
 import { moveText } from './moveText.js';
 import { tourText } from './tourText.js';
 import { markWelcomeSeen, welcomeSeen, welcomeText } from './welcomeText.js';
@@ -23,7 +23,7 @@ export default function App() {
   // First-time users see the welcome page before anything else.
   const [showWelcome, setShowWelcome] = useState(() => !welcomeSeen());
   const location = useLocation();
-  const [moveNotice, moveLater] = useMoveNotice();
+  const [moveReady, moveNotice, moveLater] = useMoveNotice();
   // Any navigation closes the menu. If a first-time user picks a page from the menu,
   // treat the welcome page as read and show the chosen page.
   const firstKey = useRef(location.key);
@@ -61,7 +61,7 @@ export default function App() {
             <Link to="/settings" className="sheet-link">⚙️ {t('settings')}</Link>
             <Link to="/" state={{ tour: true }} className="sheet-link">🧭 {(tourText[lang] ?? tourText.en).menuLink}</Link>
             <Link to="/welcome" className="sheet-link">ℹ️ {(welcomeText[lang] ?? welcomeText.en).menuLink}</Link>
-            {isOldAddress() && <Link to="/move" className="sheet-link">📦 {(moveText[lang] ?? moveText.en).title}</Link>}
+            {moveReady && <Link to="/move" className="sheet-link">📦 {(moveText[lang] ?? moveText.en).title}</Link>}
             <div className="sheet-section">
               <div className="label">🌐 {t('language')}</div>
               <div className="segmented">
