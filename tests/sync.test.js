@@ -410,6 +410,32 @@ describe('Google Drive sync', () => {
     expect(await computer.copies()).toEqual([]);
   });
 
+  it('makes no safety copy of its own older version when it comes back from another device', async () => {
+    const [phone, computer] = [await device(), await device()];
+    const { id } = await phone.add({ title: 'v1' });
+    for (const d of [phone, computer]) await d.sync();
+    await tick();
+    await phone.edit(id, { title: 'v2' });
+    const real = globalThis.fetch;
+    let sent = false;
+    vi.stubGlobal('fetch', async (url, init) => {
+      if (sent) throw new TypeError('offline');
+      const res = await real(url, init);
+      sent = String(url).includes('/upload/');
+      return res;
+    });
+    await phone.sync();
+    expect(sent).toBe(true);
+    vi.stubGlobal('fetch', real);
+    await computer.sync();
+    await tick();
+    await phone.edit(id, { title: 'v3' });
+    await phone.sync();
+    expect(await phone.titles()).toEqual(['v3']);
+    expect(await phone.copies()).toEqual([]);
+    expect(await computer.copies()).toEqual([]);
+  });
+
   it('keeps a copy of each losing change when three devices changed the same recipe', async () => {
     const [a, b, c] = [await device(), await device(), await device()];
     const { id } = await a.add({ title: 'Pizza' });

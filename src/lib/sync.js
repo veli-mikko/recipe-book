@@ -109,7 +109,7 @@ async function pull(first = false) {
         if (f.own) await setMeta('sent', { sum: f.sum, versions: versionsOf(f) });
         const sent = await getMeta('sent');
         const known = sent?.sum && f.read.includes(sent.sum) ? sent.versions : {};
-        await mergeFromSync(f, { known, own: f.own });
+        await mergeFromSync(f, { known, sent: sent?.versions, own: f.own });
       }
     }
     // Marked as read only after the recipes are stored, so an interrupted merge is done again.

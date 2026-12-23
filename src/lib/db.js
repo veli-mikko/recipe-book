@@ -336,9 +336,10 @@ export function joinFiles(files) {
  * version that does not stay is kept as a safety copy.
  *
  * `known`: the versions of this device that the other device had already read when it wrote its file.
+ * `sent`: the versions in this device's own file; an older one of them can come back from another device.
  * `own`: the data is from this device's own file, so it is only an older version of what is here.
  */
-export async function mergeFromSync({ recipes = [], deleted = {} } = {}, { known = {}, own = false } = {}) {
+export async function mergeFromSync({ recipes = [], deleted = {} } = {}, { known = {}, sent = {}, own = false } = {}) {
   const theirs = new Map();
   for (const raw of recipes) {
     if (typeof raw?.id !== 'string' || !raw.id) continue;
@@ -369,8 +370,8 @@ export async function mergeFromSync({ recipes = [], deleted = {} } = {}, { known
     // A version from a backup file is old, so replacing it with a newer one is no conflict. A deletion is.
     const backup = their.recipe ? fromBackup[id] : undefined;
     const mineKnown = [synced[id], known[id]].includes(myTime) || (win && myTime === backup);
-    const theirsKnown = their.time !== myTime && their.time === (synced[id] ?? backup);
-    const noConflict = own || !myTime || mineKnown || theirsKnown;
+    const theirsKnown = their.time !== myTime && (their.time === (synced[id] ?? backup) || (!win && their.time === sent[id]));
+    const noConflict = (own && !win) || !myTime || mineKnown || theirsKnown;
     if (!noConflict && loser && differs) copies.push(loser);
     if (win) {
       wins.set(id, storedTime);
@@ -412,7 +413,7 @@ export async function mergeFromSync({ recipes = [], deleted = {} } = {}, { known
     markDataChanged();
     notify();
   }
-  if (editedMeanwhile) await mergeFromSync({ recipes, deleted }, { known, own });
+  if (editedMeanwhile) await mergeFromSync({ recipes, deleted }, { known, sent, own });
 }
 
 /** Tells the open pages that pictures have arrived. */
