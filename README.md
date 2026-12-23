@@ -55,6 +55,9 @@ npm run build    # production build into dist/
 Every push to `main` is published twice: Cloudflare builds it for https://kokkivihko.ohjelma.app (`wrangler.jsonc`),
 and `.github/workflows/deploy.yml` tests, builds and publishes it to GitHub Pages for the old address.
 The same build serves both; `src/lib/move.js` decides from the address whether to show the moving notice.
+Cloudflare also runs `worker/index.js`, the server part for Google sign-in (`/api/auth/*`). It is preparation for
+syncing recipes through the user's own Google Drive; the app does not use it yet. It needs `GOOGLE_CLIENT_ID` in
+`wrangler.jsonc` and `GOOGLE_CLIENT_SECRET` as a Secret in the Worker's settings in Cloudflare, never in the code.
 The build uses relative paths (`base: './'`), so it works both at the domain root and under `/recipe-book/`.
 The old custom domain is set in the repository's Settings → Pages.
 
