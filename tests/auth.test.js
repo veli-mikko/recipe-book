@@ -126,6 +126,16 @@ describe('Google sign-in', () => {
     expect(cookies(gone)['__Host-kv_session']).toBe('');
   });
 
+  it('survives an unreadable answer from Google', async () => {
+    const { session } = await signIn();
+    const { state, cookie } = await startLogin();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>')));
+    const back = await call('GET', `/api/auth/callback?code=c&state=${state}`, { Cookie: cookie });
+    expect(back.headers.get('location')).toBe('/#/settings?google=error');
+    const token = await call('POST', '/api/auth/token', { Cookie: `__Host-kv_session=${session}`, Origin: HOME });
+    expect(token.status).toBe(502);
+  });
+
   it('signs out by removing the cookie', async () => {
     const res = await call('POST', '/api/auth/logout', { Origin: HOME });
     expect(res.headers.getSetCookie()[0]).toMatch(/^__Host-kv_session=; Path=\/; Max-Age=0/);

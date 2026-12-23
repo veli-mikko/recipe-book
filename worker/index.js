@@ -109,7 +109,8 @@ async function callback(request, url, config) {
     console.error('Code exchange failed', res?.status, (await res?.json().catch(() => null))?.error);
     return toApp('error', [clear]);
   }
-  const token = await res.json();
+  const token = await res.json().catch(() => null);
+  if (!token) return toApp('error', [clear]);
   // People can leave the Drive box unticked in Google's window.
   if (!hasScope(token.scope)) return toApp('permission', [clear]);
   if (!token.refresh_token) return toApp('error', [clear]);
@@ -129,7 +130,8 @@ async function accessToken(request, config) {
     console.error('Key renewal failed', res?.status, error);
     return json({ error: 'google' }, 502);
   }
-  const t = await res.json();
+  const t = await res.json().catch(() => null);
+  if (!t?.access_token) return json({ error: 'google' }, 502);
   // Each use extends the cookie.
   return json({ signedIn: true, accessToken: t.access_token, expiresIn: t.expires_in }, 200, [
     setCookie(SESSION, sealed, YEAR, 'Strict'),
